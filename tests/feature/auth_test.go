@@ -21,7 +21,7 @@ func TestUnauthenticatedAdminRedirectsToLogin(t *testing.T) {
 func TestGuestCanViewLoginPage(t *testing.T) {
 	client := tests.New(t)
 
-	client.Get("/login").AssertOK().AssertSee("Auth/Login")
+	client.Get("/login").AssertOK().AssertInertia("Auth/Login")
 }
 
 func TestAdminCanLogInAndAccessDashboard(t *testing.T) {
@@ -41,7 +41,7 @@ func TestAdminCanLogInAndAccessDashboard(t *testing.T) {
 		"password": {"secret-password"},
 	}).AssertRedirect("/admin")
 
-	client.Get("/admin").AssertOK().AssertSee("Admin/Dashboard")
+	client.Get("/admin").AssertOK().AssertInertia("Admin/Dashboard")
 }
 
 func TestNonAdminCannotLogInOrAccessAdmin(t *testing.T) {
