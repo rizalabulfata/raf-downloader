@@ -3,15 +3,16 @@ import { Form, Link } from '@inertiajs/react';
 import StatusPill from '@/components/StatusPill';
 import { formatBytes, formatDateTime, platformLabel } from '@/components/format';
 import AdminLayout from '@/layouts/AdminLayout';
-import type { DashboardMetrics, Download, Platform } from '@/types';
+import type { DashboardMetrics, DashboardTelegramSummary, Download, Platform } from '@/types';
 
 interface DashboardProps {
     metrics: DashboardMetrics;
     platforms: Platform[];
     recentDownloads: Download[];
+    telegram: DashboardTelegramSummary;
 }
 
-export default function Dashboard({ metrics, platforms, recentDownloads }: DashboardProps) {
+export default function Dashboard({ metrics, platforms, recentDownloads, telegram }: DashboardProps) {
     return (
         <AdminLayout title="Dashboard">
             <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">Dashboard</h1>
@@ -147,6 +148,22 @@ export default function Dashboard({ metrics, platforms, recentDownloads }: Dashb
                         </tbody>
                     </table>
                 </div>
+            </section>
+
+            <section className="mt-8 flex flex-col gap-3 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">Telegram bot</h2>
+                    <p className="mt-1 text-[14px] text-ink-muted tabular-nums">
+                        {telegram.bot_configured ? 'Bot token configured' : 'Bot token missing'} |{' '}
+                        {telegram.approved_users} of {telegram.total_users} users approved
+                    </p>
+                </div>
+                <Link
+                    href="/admin/telegram"
+                    className="text-[14px] font-medium text-accent transition-colors duration-150 hover:text-accent-hover"
+                >
+                    Manage Telegram
+                </Link>
             </section>
         </AdminLayout>
     );

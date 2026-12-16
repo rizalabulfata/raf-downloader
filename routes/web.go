@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
@@ -16,11 +17,18 @@ import (
 	"app/handlers/platforms"
 	"app/handlers/sessions"
 	"app/handlers/settings"
+	"app/handlers/signedfiles"
+	"app/handlers/telegramusers"
+	"app/handlers/telegramwebhooks"
 	"app/handlers/welcome"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show)
+
+	route.Get("/files/{download}", signedfiles.Show).
+		Name("files.show").
+		Middleware(middleware.ValidateSignature{})
 
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
@@ -45,6 +53,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 			route.Get("/platforms", platforms.Index).Name("admin.platforms.index")
 			route.Patch("/platforms/{platform}", platforms.Update).Name("admin.platforms.update")
+
+			route.Get("/telegram", telegramusers.Index).Name("admin.telegram.index")
+			route.Patch("/telegram/users/{telegramUser}", telegramusers.Update).Name("admin.telegram.users.update")
+			route.Post("/telegram/webhook", telegramwebhooks.Store).Name("admin.telegram.webhook")
 
 			route.Get("/settings", settings.Edit).Name("admin.settings.edit")
 			route.Patch("/settings", settings.Update).Name("admin.settings.update")

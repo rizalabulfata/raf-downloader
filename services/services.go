@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/config"
 
 	"app/support/downloader"
+	"app/support/telegram"
 )
 
 type AppConfig struct {
@@ -23,6 +24,7 @@ type AppConfig struct {
 type Services struct {
 	Config     AppConfig
 	Downloader *downloader.Manager
+	Telegram   telegram.Client
 }
 
 func New(env *config.Env, app *laravel.App) Services {
@@ -54,6 +56,7 @@ func New(env *config.Env, app *laravel.App) Services {
 	return Services{
 		Config:     appCfg,
 		Downloader: manager,
+		Telegram:   telegram.NewHTTPClient(appCfg.TelegramBotToken),
 	}
 }
 

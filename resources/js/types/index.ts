@@ -111,3 +111,18 @@ export interface SettingsValues {
     max_file_size_mb: number;
     telegram_fallback_enabled: boolean;
 }
+
+export interface TelegramWebhookStatus {
+    configured: boolean;
+    webhook_url: string;
+    remote_url: string;
+    pending_updates: number;
+    last_error: string;
+}
+
+export interface DashboardTelegramSummary {
+    bot_configured: boolean;
+    webhook_url: string;
+    approved_users: number;
+    total_users: number;
+}

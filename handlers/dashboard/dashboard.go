@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
+	"app/services"
 )
 
 type Metrics struct {
@@ -17,6 +18,13 @@ type Metrics struct {
 	ActiveQueue  int64 `json:"active_queue"`
 	SuccessRate  int   `json:"success_rate"`
 	StorageBytes int64 `json:"storage_bytes"`
+}
+
+type TelegramSummary struct {
+	BotConfigured bool   `json:"bot_configured"`
+	WebhookURL    string `json:"webhook_url"`
+	ApprovedUsers int64  `json:"approved_users"`
+	TotalUsers    int64  `json:"total_users"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -93,6 +101,17 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	approvedUsers, err := db.Table("telegram_users").WhereEq("is_allowed", true).Count(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	totalUsers, err := db.Table("telegram_users").Count(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	svc := services.From(r)
+
 	return inertia.Render("Admin/Dashboard", inertia.Props{
 		"metrics": Metrics{
 			Downloads24h: int64(downloads24h),
@@ -102,5 +121,11 @@ func Index(r *web.Request) *web.Response {
 		},
 		"platforms":       platforms,
 		"recentDownloads": recentDownloads,
+		"telegram": TelegramSummary{
+			BotConfigured: svc.Telegram.Configured(),
+			WebhookURL:    svc.Config.TelegramWebhookURL,
+			ApprovedUsers: int64(approvedUsers),
+			TotalUsers:    int64(totalUsers),
+		},
 	})
 }
