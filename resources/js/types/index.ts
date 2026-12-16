@@ -84,4 +84,30 @@ export interface Paginated<T> {
     total: number;
     from: number | null;
     to: number | null;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+}
+
+export interface PlatformRow extends Platform {
+    has_extractor: boolean;
+}
+
+export interface DashboardMetrics {
+    downloads_24h: number;
+    active_queue: number;
+    success_rate: number;
+    storage_bytes: number;
+}
+
+export interface BinaryHealth {
+    ytdlp_available: boolean;
+    ytdlp_version: string;
+    ffmpeg_available: boolean;
+    ffmpeg_version: string;
+}
+
+export interface SettingsValues {
+    retention_hours: number;
+    max_file_size_mb: number;
+    telegram_fallback_enabled: boolean;
 }
