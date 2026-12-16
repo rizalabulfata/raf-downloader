@@ -126,3 +126,21 @@ export interface DashboardTelegramSummary {
     approved_users: number;
     total_users: number;
 }
+
+export interface TelegramSetupHelper {
+    webhook_endpoint: string;
+    token_configured: boolean;
+    secret_configured: boolean;
+    webhook_url_configured: boolean;
+}
+
+export interface TelegramCommands {
+    download_x_video: string;
+    download_tiktok_video: string;
+    download_tiktok_story: string;
+    download_instagram: string;
+    download_youtube: string;
+    download: string;
+    status: string;
+    history: string;
+}
