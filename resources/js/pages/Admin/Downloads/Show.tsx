@@ -34,6 +34,19 @@ export default function DownloadShow({ download }: DownloadShowProps) {
                             Download file
                         </a>
                     )}
+                    {download.status === 'completed' && !download.delivered_at && download.delivery_error && (
+                        <Form action={`/admin/downloads/${download.id}/retry`} method="post">
+                            {({ processing }) => (
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    className="rounded-md border border-border bg-surface px-4 py-2 text-[14px] font-medium text-accent transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-60"
+                                >
+                                    Retry delivery
+                                </button>
+                            )}
+                        </Form>
+                    )}
                     {download.status === 'failed' && (
                         <Form action={`/admin/downloads/${download.id}/retry`} method="post">
                             {({ processing }) => (
@@ -81,7 +94,7 @@ export default function DownloadShow({ download }: DownloadShowProps) {
                     </div>
                     <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
                         <dt className="text-[14px] font-medium text-ink-muted">Author</dt>
-                        <dd className="sm:col-span-2">{download.author_handle || '—'}</dd>
+                        <dd className="sm:col-span-2">{download.author_handle || '-'}</dd>
                     </div>
                     <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
                         <dt className="text-[14px] font-medium text-ink-muted">Duration and size</dt>

@@ -41,7 +41,8 @@ func Index(r *web.Request) *web.Response {
 
 	query := model.Query[models.Download]().WhereNull("deleted_at")
 
-	if filters.Status != "" {
+	switch filters.Status {
+	case models.StatusQueued, models.StatusProcessing, models.StatusCompleted, models.StatusFailed:
 		query = query.WhereEq("status", filters.Status)
 	}
 	if filters.Platform != "" {

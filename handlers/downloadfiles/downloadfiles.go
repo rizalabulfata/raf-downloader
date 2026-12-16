@@ -3,13 +3,14 @@ package downloadfiles
 import (
 	"fmt"
 	"net/http"
-	"os"
 	"path/filepath"
 
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"app/models"
+	"app/services"
+	"app/support/downloader"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -21,15 +22,16 @@ func Show(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	if _, err := os.Stat(*download.FilePath); err != nil {
+	safePath, err := downloader.VerifyStoredFile(services.From(r).Downloader.StoragePath(), *download.FilePath)
+	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	ext := filepath.Ext(*download.FilePath)
+	ext := filepath.Ext(safePath)
 	if ext == "" {
 		ext = ".mp4"
 	}
 	filename := fmt.Sprintf("download-%d%s", download.ID, ext)
 
-	return web.Download(*download.FilePath, filename)
+	return web.Download(safePath, filename)
 }

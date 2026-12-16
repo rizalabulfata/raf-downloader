@@ -14,6 +14,8 @@ import (
 	"app/database/factories"
 	"app/jobs"
 	"app/models"
+	"app/services"
+	"app/support/downloader"
 	"app/tests"
 )
 
@@ -88,6 +90,7 @@ func TestAdminCanQueueFilterRetryDownloadAndDelete(t *testing.T) {
 	}
 
 	tmpDir := t.TempDir()
+	services.From(client.Context()).Downloader = downloader.NewManager(downloader.Config{StoragePath: tmpDir})
 	filePath := filepath.Join(tmpDir, "clip.mp4")
 	if err := os.WriteFile(filePath, []byte("video-data"), 0o644); err != nil {
 		t.Fatal(err)

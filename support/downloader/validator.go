@@ -31,8 +31,13 @@ var allowedXHosts = map[string]bool{
 
 func ValidateURL(rawURL string) (*url.URL, error) {
 	trimmed := strings.TrimSpace(rawURL)
-	if trimmed == "" {
+	if trimmed == "" || len(trimmed) > 2048 {
 		return nil, ErrInvalidURL
+	}
+	for i := 0; i < len(trimmed); i++ {
+		if trimmed[i] < 0x20 || trimmed[i] == 0x7f {
+			return nil, ErrInvalidURL
+		}
 	}
 
 	u, err := url.Parse(trimmed)

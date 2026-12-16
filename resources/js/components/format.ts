@@ -1,6 +1,6 @@
 export function formatBytes(bytes: number | null | undefined): string {
     if (bytes === null || bytes === undefined) {
-        return '—';
+        return '-';
     }
     if (bytes === 0) {
         return '0 B';
@@ -14,7 +14,7 @@ export function formatBytes(bytes: number | null | undefined): string {
 
 export function formatDuration(seconds: number | null | undefined): string {
     if (seconds === null || seconds === undefined || seconds <= 0) {
-        return '—';
+        return '-';
     }
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -23,11 +23,11 @@ export function formatDuration(seconds: number | null | undefined): string {
 
 export function formatDateTime(iso: string | null | undefined): string {
     if (!iso) {
-        return '—';
+        return '-';
     }
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) {
-        return '—';
+        return '-';
     }
     return date.toLocaleString(undefined, {
         month: 'short',

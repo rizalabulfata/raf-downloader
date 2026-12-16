@@ -129,6 +129,19 @@ func DispatchDownload(ctx context.Context, downloadID int64) error {
 }
 
 func RetryDownload(ctx context.Context, download *models.Download) error {
+	if download.Status == models.StatusCompleted &&
+		download.RequestedVia == models.SourceTelegram &&
+		download.DeliveredAt == nil &&
+		download.DeliveryError != nil {
+		download.DeliveryError = nil
+		if err := model.Save(ctx, download); err != nil {
+			return err
+		}
+
+		_, err := queue.Dispatch(ctx, jobs.DeliverTelegramDownload{DownloadID: download.ID})
+		return err
+	}
+
 	if download.Status != models.StatusFailed {
 		return ErrNotRetryable
 	}

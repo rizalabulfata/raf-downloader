@@ -23,21 +23,21 @@ func HandleTelegramUpdate(ctx context.Context, update telegram.Update) error {
 		return nil
 	}
 
-	seen, err := db.Table("telegram_updates").
-		WhereEq("update_id", update.UpdateID).
-		Exists(ctx)
+	res, err := db.Exec(
+		ctx,
+		"INSERT INTO telegram_updates (update_id, created_at) VALUES (?, ?) ON CONFLICT (update_id) DO NOTHING",
+		update.UpdateID,
+		date.Now(ctx),
+	)
 	if err != nil {
 		return err
 	}
-	if seen {
-		return nil
-	}
-
-	if err := db.Table("telegram_updates").Insert(ctx, db.Values{
-		"update_id":  update.UpdateID,
-		"created_at": date.Now(ctx),
-	}); err != nil {
+	affected, err := res.RowsAffected()
+	if err != nil {
 		return err
+	}
+	if affected == 0 {
+		return nil
 	}
 
 	if update.Message == nil || update.Message.From == nil || update.Message.Chat.Type != "private" {

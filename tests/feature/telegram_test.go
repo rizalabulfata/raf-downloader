@@ -20,6 +20,7 @@ import (
 	"app/jobs"
 	"app/models"
 	"app/services"
+	"app/support/downloader"
 	"app/support/telegram"
 	"app/tests"
 )
@@ -192,6 +193,7 @@ func TestDeliverTelegramDownloadJobAndSignedFileRoute(t *testing.T) {
 	queuedMsgID := int64(42)
 
 	tmpDir := t.TempDir()
+	services.From(client.Context()).Downloader = downloader.NewManager(downloader.Config{StoragePath: tmpDir})
 	smallPath := filepath.Join(tmpDir, "small.mp4")
 	if err := os.WriteFile(smallPath, []byte("small-mp4"), 0o644); err != nil {
 		t.Fatal(err)
