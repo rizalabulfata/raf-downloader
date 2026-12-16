@@ -34,6 +34,40 @@ type QueueDownloadParams struct {
 	Quality        string
 }
 
+type QuotaStatus struct {
+	Used       int        `json:"used"`
+	Limit      int        `json:"limit"`
+	Remaining  int        `json:"remaining"`
+	NextSlotAt *time.Time `json:"next_slot_at"`
+}
+
+func UserQuotaStatus(ctx context.Context, userID int64, limit int) (QuotaStatus, error) {
+	since := date.Now(ctx).Add(-24 * time.Hour)
+	rows, err := model.Query[models.Download]().
+		WhereEq("user_id", userID).
+		Where("created_at", ">=", since).
+		OrderBy("created_at").
+		Get(ctx)
+	if err != nil {
+		return QuotaStatus{}, err
+	}
+
+	used := len(rows)
+	remaining := max(0, limit-used)
+	var nextSlotAt *time.Time
+	if remaining == 0 && len(rows) > 0 {
+		t := rows[0].CreatedAt.Add(24 * time.Hour)
+		nextSlotAt = &t
+	}
+
+	return QuotaStatus{
+		Used:       used,
+		Limit:      limit,
+		Remaining:  remaining,
+		NextSlotAt: nextSlotAt,
+	}, nil
+}
+
 func QueueDownload(ctx context.Context, params QueueDownloadParams) (models.Download, error) {
 	parsedURL, err := downloader.ValidateURL(params.SourceURL)
 	if err != nil {
@@ -80,6 +114,42 @@ func QueueDownload(ctx context.Context, params QueueDownloadParams) (models.Down
 
 	var download models.Download
 	err = db.Transaction(ctx, func(tx context.Context) error {
+		if params.UserID != nil {
+			user, err := model.Query[models.User]().
+				WhereEq("id", *params.UserID).
+				LockForUpdate().
+				First(tx)
+			if err != nil {
+				return err
+			}
+
+			existing, err := model.Query[models.Download]().
+				WhereEq("user_id", user.ID).
+				WhereEq("source_url", parsedURL.String()).
+				WhereIn("status", []string{models.StatusQueued, models.StatusProcessing}).
+				WhereNull("deleted_at").
+				First(tx)
+			if err == nil {
+				download = existing
+				return nil
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+
+			since := date.Now(tx).Add(-24 * time.Hour)
+			used, err := db.Table("downloads").
+				WhereEq("user_id", user.ID).
+				Where("created_at", ">=", since).
+				Count(tx)
+			if err != nil {
+				return err
+			}
+			if int(used) >= user.DailyQuota {
+				return ErrQuotaExceeded
+			}
+		}
+
 		if params.TelegramUserID != nil {
 			tgUser, err := model.Query[models.TelegramUser]().
 				WhereEq("id", *params.TelegramUserID).
@@ -164,10 +234,16 @@ func DeleteDownload(ctx context.Context, download *models.Download) error {
 			return err
 		}
 	}
+	if download.ThumbnailPath != nil && *download.ThumbnailPath != "" {
+		if err := os.Remove(*download.ThumbnailPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
 
 	now := date.Now(ctx)
 	download.DeletedAt = &now
 	download.FilePath = nil
+	download.ThumbnailPath = nil
 
 	return model.Save(ctx, download)
 }

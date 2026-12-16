@@ -36,10 +36,10 @@ var allowedInstagramHosts = map[string]bool{
 }
 
 var allowedYouTubeHosts = map[string]bool{
-	"youtube.com":   true,
+	"youtube.com":     true,
 	"www.youtube.com": true,
-	"m.youtube.com": true,
-	"youtu.be":      true,
+	"m.youtube.com":   true,
+	"youtu.be":        true,
 }
 
 func ValidateURL(rawURL string) (*url.URL, error) {

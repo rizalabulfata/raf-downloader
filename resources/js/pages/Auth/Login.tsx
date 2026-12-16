@@ -7,14 +7,17 @@ export default function Login() {
             <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12 text-ink">
                 <div className="w-full max-w-sm">
                     <div className="mb-6">
-                        <p className="text-[16px] font-bold tracking-[-0.02em] text-ink">si-downloader</p>
-                        <h1 className="mt-3 text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">
+                        <p className="inline-flex items-center gap-2 font-display text-[17px] font-bold tracking-[-0.02em] text-ink">
+                            <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+                            <span>si-downloader</span>
+                        </p>
+                        <h1 className="font-display mt-3 text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">
                             Sign in
                         </h1>
-                        <p className="mt-1.5 text-[15px] text-ink-muted">Private media operations console.</p>
+                        <p className="mt-1.5 text-[15px] text-ink-muted">Private media shelf.</p>
                     </div>
 
-                    <div className="rounded-lg border border-border bg-surface p-6">
+                    <div className="retro-panel rounded-[6px] p-6">
                         <Form action="/login" method="post" className="flex flex-col gap-4">
                             {({ errors, processing }) => (
                                 <>
@@ -29,7 +32,7 @@ export default function Login() {
                                             required
                                             autoFocus
                                             autoComplete="email"
-                                            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-[15px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none"
+                                            className="w-full rounded-[4px] border border-border bg-surface px-3 py-2 text-[15px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none"
                                         />
                                         {errors.email && (
                                             <p className="text-[13px] text-status-failed">{errors.email}</p>
@@ -46,7 +49,7 @@ export default function Login() {
                                             type="password"
                                             required
                                             autoComplete="current-password"
-                                            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-[15px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none"
+                                            className="w-full rounded-[4px] border border-border bg-surface px-3 py-2 text-[15px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none"
                                         />
                                         {errors.password && (
                                             <p className="text-[13px] text-status-failed">{errors.password}</p>
@@ -66,7 +69,7 @@ export default function Login() {
                                     <button
                                         type="submit"
                                         disabled={processing}
-                                        className="mt-1 w-full rounded-md bg-accent px-4 py-2 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60"
+                                        className="retro-btn mt-1 w-full rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
                                     >
                                         {processing ? 'Signing in...' : 'Sign in'}
                                     </button>

@@ -36,12 +36,18 @@ func (CleanupExpiredDownloads) Handle(ctx context.Context) error {
 				return err
 			}
 		}
+		if item.ThumbnailPath != nil && *item.ThumbnailPath != "" {
+			if err := os.Remove(*item.ThumbnailPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
+		}
 
 		if _, err := db.Table("downloads").
 			WhereEq("id", item.ID).
 			Update(ctx, db.Values{
-				"file_path":  nil,
-				"updated_at": now,
+				"file_path":      nil,
+				"thumbnail_path": nil,
+				"updated_at":     now,
 			}); err != nil {
 			return err
 		}

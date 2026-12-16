@@ -39,15 +39,24 @@ export default function DownloadsIndex({ downloads, platforms, filters }: Downlo
         );
     };
 
+    const handleDelete = (id: number) => {
+        if (typeof window !== 'undefined' && !window.confirm('Delete this download and its stored file?')) {
+            return;
+        }
+        router.delete(`/admin/downloads/${id}`, { preserveScroll: true });
+    };
+
     return (
         <AdminLayout title="Downloads">
-            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">Downloads</h1>
+            <h1 className="font-display text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">
+                Downloads
+            </h1>
 
             <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div
                     role="group"
                     aria-label="Filter by status"
-                    className="inline-flex flex-wrap overflow-hidden rounded-md border border-border bg-surface"
+                    className="inline-flex flex-wrap overflow-hidden rounded-[4px] border border-border bg-surface"
                 >
                     {statusOptions.map((option) => {
                         const active = filters.status === option.value;
@@ -73,7 +82,7 @@ export default function DownloadsIndex({ downloads, platforms, filters }: Downlo
                         aria-label="Filter by platform"
                         value={filters.platform}
                         onChange={(e) => applyFilters({ platform: e.target.value })}
-                        className="rounded-md border border-border bg-surface px-3 py-1.5 text-[14px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none"
+                        className="rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[14px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none"
                     >
                         <option value="">All platforms</option>
                         {platforms.map((platform) => (
@@ -95,11 +104,11 @@ export default function DownloadsIndex({ downloads, platforms, filters }: Downlo
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search URL or title"
-                            className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-[14px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none sm:w-56"
+                            className="w-full rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[14px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none sm:w-56"
                         />
                         <button
                             type="submit"
-                            className="rounded-md border border-border bg-surface px-3 py-1.5 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle"
+                            className="rounded-[4px] border border-border bg-surface px-3.5 py-1.5 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle"
                         >
                             Search
                         </button>
@@ -107,51 +116,63 @@ export default function DownloadsIndex({ downloads, platforms, filters }: Downlo
                 </div>
             </div>
 
-            <div className="mt-4 overflow-x-auto rounded-lg border border-border bg-surface">
+            <div className="mt-5 hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-left">
                     <thead>
-                        <tr className="border-b border-border bg-surface-subtle text-[13px] font-medium text-ink-muted">
-                            <th className="px-4 py-2.5">Title or URL</th>
-                            <th className="px-4 py-2.5">Platform</th>
-                            <th className="px-4 py-2.5">Via</th>
-                            <th className="px-4 py-2.5">Status</th>
-                            <th className="px-4 py-2.5">Size</th>
-                            <th className="px-4 py-2.5">Created</th>
-                            <th className="px-4 py-2.5 text-right">Actions</th>
+                        <tr className="border-b border-border text-[13px] font-medium text-ink-muted">
+                            <th className="py-2.5 pr-3">Item</th>
+                            <th className="px-3 py-2.5">Platform</th>
+                            <th className="px-3 py-2.5">Via</th>
+                            <th className="px-3 py-2.5">Status</th>
+                            <th className="px-3 py-2.5">Size</th>
+                            <th className="px-3 py-2.5">Created</th>
+                            <th className="py-2.5 pl-3 text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-border text-[14px]">
                         {downloads.data.length === 0 ? (
                             <tr>
-                                <td colSpan={7} className="px-4 py-8 text-center text-[15px] text-ink-muted">
+                                <td colSpan={7} className="py-8 text-center text-[15px] text-ink-muted">
                                     No downloads match the current filters.
                                 </td>
                             </tr>
                         ) : (
                             downloads.data.map((item) => (
-                                <tr key={item.id} className="transition-colors duration-150 hover:bg-canvas/60">
-                                    <td className="max-w-xs truncate px-4 py-3">
-                                        <Link
-                                            href={`/admin/downloads/${item.id}`}
-                                            className="font-medium text-ink hover:text-accent"
-                                        >
-                                            {item.title || item.source_url}
-                                        </Link>
+                                <tr key={item.id} className="transition-colors duration-150 hover:bg-surface/60">
+                                    <td className="max-w-xs py-3 pr-3">
+                                        <div className="flex items-center gap-3">
+                                            <div className="aspect-[9/16] w-7 shrink-0 overflow-hidden rounded border border-border bg-surface-subtle">
+                                                {item.thumbnail_path ? (
+                                                    <img
+                                                        src={`/downloads/${item.id}/thumbnail`}
+                                                        alt=""
+                                                        loading="lazy"
+                                                        className="h-full w-full object-cover"
+                                                    />
+                                                ) : null}
+                                            </div>
+                                            <Link
+                                                href={`/admin/downloads/${item.id}`}
+                                                className="truncate font-medium text-ink hover:text-accent"
+                                            >
+                                                {item.title || item.source_url}
+                                            </Link>
+                                        </div>
                                     </td>
-                                    <td className="px-4 py-3 text-[13px] text-ink-muted">
+                                    <td className="px-3 py-3 text-[13px] text-ink-muted">
                                         {platformLabel(item.platform_slug)}
                                     </td>
-                                    <td className="px-4 py-3 text-[13px] text-ink-muted">{item.requested_via}</td>
-                                    <td className="px-4 py-3">
+                                    <td className="px-3 py-3 text-[13px] text-ink-muted">{item.requested_via}</td>
+                                    <td className="px-3 py-3">
                                         <StatusPill status={item.status} />
                                     </td>
-                                    <td className="px-4 py-3 text-[13px] text-ink-muted tabular-nums">
+                                    <td className="px-3 py-3 text-[13px] text-ink-muted tabular-nums">
                                         {formatBytes(item.file_size_bytes)}
                                     </td>
-                                    <td className="px-4 py-3 text-[13px] text-ink-muted tabular-nums">
+                                    <td className="px-3 py-3 text-[13px] text-ink-muted tabular-nums">
                                         {formatDateTime(item.created_at)}
                                     </td>
-                                    <td className="px-4 py-3 text-right">
+                                    <td className="py-3 pl-3 text-right">
                                         <div className="inline-flex items-center gap-3 text-[13px] font-medium">
                                             <Link
                                                 href={`/admin/downloads/${item.id}`}
@@ -180,17 +201,13 @@ export default function DownloadsIndex({ downloads, platforms, filters }: Downlo
                                                     File
                                                 </a>
                                             )}
-                                            <Form action={`/admin/downloads/${item.id}`} method="delete">
-                                                {({ processing }) => (
-                                                    <button
-                                                        type="submit"
-                                                        disabled={processing}
-                                                        className="text-status-failed hover:opacity-80 disabled:opacity-50"
-                                                    >
-                                                        Delete
-                                                    </button>
-                                                )}
-                                            </Form>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDelete(item.id)}
+                                                className="text-danger hover:opacity-80"
+                                            >
+                                                Delete
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -200,8 +217,57 @@ export default function DownloadsIndex({ downloads, platforms, filters }: Downlo
                 </table>
             </div>
 
+            <div className="mt-5 divide-y divide-border border-y border-border md:hidden">
+                {downloads.data.length === 0 ? (
+                    <p className="py-8 text-center text-[15px] text-ink-muted">
+                        No downloads match the current filters.
+                    </p>
+                ) : (
+                    downloads.data.map((item) => (
+                        <div key={item.id} className="flex items-start gap-3 py-3.5">
+                            <div className="aspect-[9/16] w-10 shrink-0 overflow-hidden rounded border border-border bg-surface-subtle">
+                                {item.thumbnail_path ? (
+                                    <img
+                                        src={`/downloads/${item.id}/thumbnail`}
+                                        alt=""
+                                        loading="lazy"
+                                        className="h-full w-full object-cover"
+                                    />
+                                ) : null}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <Link
+                                    href={`/admin/downloads/${item.id}`}
+                                    className="block truncate text-[14px] font-medium text-ink"
+                                >
+                                    {item.title || item.source_url}
+                                </Link>
+                                <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-ink-muted tabular-nums">
+                                    <StatusPill status={item.status} />
+                                    <span>{platformLabel(item.platform_slug)}</span>
+                                    <span>{formatBytes(item.file_size_bytes)}</span>
+                                </div>
+                                <div className="mt-2 flex items-center gap-4 text-[13px] font-medium">
+                                    <Link href={`/admin/downloads/${item.id}`} className="text-ink-muted">
+                                        Inspect
+                                    </Link>
+                                    {item.status === 'completed' && item.file_path && (
+                                        <a href={`/admin/downloads/${item.id}/file`} className="text-accent">
+                                            File
+                                        </a>
+                                    )}
+                                    <button type="button" onClick={() => handleDelete(item.id)} className="text-danger">
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    ))
+                )}
+            </div>
+
             {downloads.last_page > 1 && (
-                <div className="mt-4 flex items-center justify-between text-[14px] text-ink-muted">
+                <div className="mt-4 flex items-center justify-between border-t border-border pt-4 text-[14px] text-ink-muted">
                     <span className="tabular-nums">
                         Page {downloads.current_page} of {downloads.last_page} ({downloads.total} total)
                     </span>
@@ -209,24 +275,24 @@ export default function DownloadsIndex({ downloads, platforms, filters }: Downlo
                         {downloads.prev_page_url ? (
                             <Link
                                 href={downloads.prev_page_url}
-                                className="rounded-md border border-border bg-surface px-3 py-1.5 text-[14px] font-medium text-ink hover:bg-surface-subtle"
+                                className="rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[14px] font-medium text-ink hover:bg-surface-subtle"
                             >
                                 Previous
                             </Link>
                         ) : (
-                            <span className="rounded-md border border-border bg-surface px-3 py-1.5 text-[14px] text-ink-muted opacity-50">
+                            <span className="rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[14px] text-ink-muted opacity-50">
                                 Previous
                             </span>
                         )}
                         {downloads.next_page_url ? (
                             <Link
                                 href={downloads.next_page_url}
-                                className="rounded-md border border-border bg-surface px-3 py-1.5 text-[14px] font-medium text-ink hover:bg-surface-subtle"
+                                className="rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[14px] font-medium text-ink hover:bg-surface-subtle"
                             >
                                 Next
                             </Link>
                         ) : (
-                            <span className="rounded-md border border-border bg-surface px-3 py-1.5 text-[14px] text-ink-muted opacity-50">
+                            <span className="rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[14px] text-ink-muted opacity-50">
                                 Next
                             </span>
                         )}

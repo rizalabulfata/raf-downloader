@@ -16,3 +16,15 @@ func (RequireAdmin) Handle(r *web.Request, next web.Next) *web.Response {
 
 	return next(r)
 }
+
+type RequireActive struct{}
+
+func (RequireActive) Handle(r *web.Request, next web.Next) *web.Response {
+	user := models.CurrentUser(r)
+	if user == nil || !user.IsActive {
+		_ = auth.Logout(r)
+		return web.RedirectRoute("login")
+	}
+
+	return next(r)
+}

@@ -104,6 +104,9 @@ func (j ProcessDownload) Handle(ctx context.Context) error {
 	}
 	if result.ThumbnailURL != "" {
 		download.ThumbnailURL = &result.ThumbnailURL
+		if thumbPath, thumbErr := downloader.DownloadThumbnail(ctx, mgr.StoragePath(), download.ID, result.ThumbnailURL); thumbErr == nil {
+			download.ThumbnailPath = &thumbPath
+		}
 	}
 	if result.Metadata != nil {
 		download.Metadata = db.JSON[map[string]any]{V: result.Metadata}

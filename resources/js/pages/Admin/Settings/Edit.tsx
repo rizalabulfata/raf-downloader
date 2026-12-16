@@ -11,10 +11,12 @@ interface SettingsEditProps {
 export default function SettingsEdit({ settings, health }: SettingsEditProps) {
     return (
         <AdminLayout title="Settings">
-            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">Settings</h1>
+            <h1 className="font-display text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">
+                Settings
+            </h1>
 
             <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-                <section className="rounded-lg border border-border bg-surface p-5 lg:col-span-2">
+                <section className="retro-panel rounded-[6px] p-5 lg:col-span-2">
                     <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">Storage and limits</h2>
 
                     <Form action="/admin/settings" method="patch" className="mt-4 flex flex-col gap-4">
@@ -31,7 +33,7 @@ export default function SettingsEdit({ settings, health }: SettingsEditProps) {
                                         min={1}
                                         max={720}
                                         defaultValue={settings.retention_hours}
-                                        className="w-40 rounded-md border border-border bg-surface px-3 py-2 text-[15px] text-ink tabular-nums focus:border-accent focus:outline-none"
+                                        className="w-40 rounded-[4px] border border-border bg-surface px-3 py-2 text-[15px] text-ink tabular-nums focus:border-accent focus:outline-none"
                                     />
                                     {errors.retention_hours && (
                                         <p className="text-[13px] text-status-failed">{errors.retention_hours}</p>
@@ -49,7 +51,7 @@ export default function SettingsEdit({ settings, health }: SettingsEditProps) {
                                         min={1}
                                         max={2048}
                                         defaultValue={settings.max_file_size_mb}
-                                        className="w-40 rounded-md border border-border bg-surface px-3 py-2 text-[15px] text-ink tabular-nums focus:border-accent focus:outline-none"
+                                        className="w-40 rounded-[4px] border border-border bg-surface px-3 py-2 text-[15px] text-ink tabular-nums focus:border-accent focus:outline-none"
                                     />
                                     {errors.max_file_size_mb && (
                                         <p className="text-[13px] text-status-failed">{errors.max_file_size_mb}</p>
@@ -71,7 +73,7 @@ export default function SettingsEdit({ settings, health }: SettingsEditProps) {
                                     <button
                                         type="submit"
                                         disabled={processing}
-                                        className="rounded-md bg-accent px-4 py-2 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60"
+                                        className="retro-btn rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
                                     >
                                         {processing ? 'Saving...' : 'Save settings'}
                                     </button>
@@ -81,7 +83,7 @@ export default function SettingsEdit({ settings, health }: SettingsEditProps) {
                     </Form>
                 </section>
 
-                <section className="rounded-lg border border-border bg-surface p-5">
+                <section className="retro-panel rounded-[6px] p-5">
                     <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">System binaries</h2>
                     <dl className="mt-4 divide-y divide-border text-[14px]">
                         <div className="py-3">

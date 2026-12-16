@@ -3,21 +3,54 @@ import { Form, Link } from '@inertiajs/react';
 import StatusPill from '@/components/StatusPill';
 import { formatBytes, formatDateTime, platformLabel } from '@/components/format';
 import AdminLayout from '@/layouts/AdminLayout';
-import type { DashboardMetrics, DashboardTelegramSummary, Download, Platform } from '@/types';
+import type { DashboardAttention, DashboardMetrics, DashboardTelegramSummary, Download, Platform } from '@/types';
 
 interface DashboardProps {
     metrics: DashboardMetrics;
+    attention?: DashboardAttention;
     platforms: Platform[];
     recentDownloads: Download[];
     telegram: DashboardTelegramSummary;
 }
 
-export default function Dashboard({ metrics, platforms, recentDownloads, telegram }: DashboardProps) {
+export default function Dashboard({ metrics, attention, platforms, recentDownloads, telegram }: DashboardProps) {
+    const hasAttention =
+        Boolean(attention) &&
+        (attention!.failed_24h > 0 || attention!.stuck_queue > 0 || Boolean(attention!.webhook_error));
+
     return (
         <AdminLayout title="Dashboard">
-            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">Dashboard</h1>
+            <h1 className="font-display text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">
+                Dashboard
+            </h1>
 
-            <section className="mt-6 grid grid-cols-2 divide-x divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface lg:grid-cols-4 lg:divide-y-0">
+            {hasAttention && attention && (
+                <section
+                    aria-label="Needs attention"
+                    className="retro-panel mt-5 rounded-[4px] border-l-4 border-l-danger p-4"
+                >
+                    <h2 className="font-display text-[16px] font-semibold text-ink">Needs attention</h2>
+                    <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1.5 text-[14px] text-ink-muted">
+                        {attention.failed_24h > 0 && (
+                            <Link href="/admin/downloads?status=failed" className="text-danger hover:underline">
+                                {attention.failed_24h} failed in last 24h
+                            </Link>
+                        )}
+                        {attention.stuck_queue > 0 && (
+                            <Link href="/admin/downloads?status=processing" className="text-danger hover:underline">
+                                {attention.stuck_queue} stuck in processing
+                            </Link>
+                        )}
+                        {attention.webhook_error && (
+                            <Link href="/admin/telegram" className="text-danger hover:underline">
+                                Telegram webhook error: {attention.webhook_error}
+                            </Link>
+                        )}
+                    </div>
+                </section>
+            )}
+
+            <section className="retro-panel mt-6 grid grid-cols-2 divide-x divide-y divide-border overflow-hidden rounded-[6px] lg:grid-cols-4 lg:divide-y-0">
                 <div className="p-4 sm:p-5">
                     <p className="text-[14px] font-medium text-ink-muted">Downloads 24h</p>
                     <p className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-ink tabular-nums">
@@ -44,8 +77,8 @@ export default function Dashboard({ metrics, platforms, recentDownloads, telegra
                 </div>
             </section>
 
-            <section className="mt-8 rounded-lg border border-border bg-surface p-5">
-                <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">Quick download</h2>
+            <section className="retro-panel mt-8 rounded-[6px] p-5">
+                <h2 className="font-display text-[18px] font-semibold tracking-[-0.015em] text-ink">Quick download</h2>
                 <Form
                     action="/admin/downloads"
                     method="post"
@@ -60,16 +93,16 @@ export default function Dashboard({ metrics, platforms, recentDownloads, telegra
                                     name="source_url"
                                     required
                                     placeholder="https://x.com/... or https://www.tiktok.com/..."
-                                    className="w-full rounded-md border border-border bg-surface px-3 py-2 text-[15px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none"
+                                    className="w-full rounded-[4px] border border-border bg-surface px-3.5 py-2 text-[15px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none"
                                 />
                                 {errors.source_url && (
-                                    <p className="mt-1.5 text-[13px] text-status-failed">{errors.source_url}</p>
+                                    <p className="mt-1.5 text-[13px] text-danger">{errors.source_url}</p>
                                 )}
                             </div>
                             <select
                                 name="platform_slug"
                                 defaultValue=""
-                                className="rounded-md border border-border bg-surface px-3 py-2 text-[14px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none"
+                                className="rounded-[4px] border border-border bg-surface px-3 py-2 text-[14px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none"
                             >
                                 <option value="">Auto-detect</option>
                                 {platforms.map((platform) => (
@@ -81,7 +114,7 @@ export default function Dashboard({ metrics, platforms, recentDownloads, telegra
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="rounded-md bg-accent px-4 py-2 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60"
+                                className="retro-btn rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
                             >
                                 {processing ? 'Queueing...' : 'Queue download'}
                             </button>
@@ -92,7 +125,9 @@ export default function Dashboard({ metrics, platforms, recentDownloads, telegra
 
             <section className="mt-8">
                 <div className="flex items-center justify-between">
-                    <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">Recent downloads</h2>
+                    <h2 className="font-display text-[18px] font-semibold tracking-[-0.015em] text-ink">
+                        Recent downloads
+                    </h2>
                     <Link
                         href="/admin/downloads"
                         className="text-[14px] font-medium text-accent transition-colors duration-150 hover:text-accent-hover"
@@ -101,45 +136,57 @@ export default function Dashboard({ metrics, platforms, recentDownloads, telegra
                     </Link>
                 </div>
 
-                <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-surface">
+                <div className="mt-3 overflow-x-auto">
                     <table className="w-full border-collapse text-left">
                         <thead>
-                            <tr className="border-b border-border bg-surface-subtle text-[13px] font-medium text-ink-muted">
-                                <th className="px-4 py-2.5">Title or URL</th>
-                                <th className="px-4 py-2.5">Platform</th>
-                                <th className="px-4 py-2.5">Status</th>
-                                <th className="px-4 py-2.5">Size</th>
-                                <th className="px-4 py-2.5">Created</th>
+                            <tr className="border-b border-border text-[13px] font-medium text-ink-muted">
+                                <th className="py-2.5 pr-3">Item</th>
+                                <th className="px-3 py-2.5">Platform</th>
+                                <th className="px-3 py-2.5">Status</th>
+                                <th className="px-3 py-2.5">Size</th>
+                                <th className="py-2.5 pl-3">Created</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border text-[14px]">
                             {recentDownloads.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="px-4 py-8 text-center text-[15px] text-ink-muted">
+                                    <td colSpan={5} className="py-8 text-center text-[15px] text-ink-muted">
                                         No downloads queued yet.
                                     </td>
                                 </tr>
                             ) : (
                                 recentDownloads.map((item) => (
-                                    <tr key={item.id} className="transition-colors duration-150 hover:bg-canvas/60">
-                                        <td className="max-w-xs truncate px-4 py-3">
-                                            <Link
-                                                href={`/admin/downloads/${item.id}`}
-                                                className="font-medium text-ink hover:text-accent"
-                                            >
-                                                {item.title || item.source_url}
-                                            </Link>
+                                    <tr key={item.id} className="transition-colors duration-150 hover:bg-surface/60">
+                                        <td className="max-w-xs py-3 pr-3">
+                                            <div className="flex items-center gap-3">
+                                                <div className="aspect-[9/16] w-7 shrink-0 overflow-hidden rounded border border-border bg-surface-subtle">
+                                                    {item.thumbnail_path ? (
+                                                        <img
+                                                            src={`/downloads/${item.id}/thumbnail`}
+                                                            alt=""
+                                                            loading="lazy"
+                                                            className="h-full w-full object-cover"
+                                                        />
+                                                    ) : null}
+                                                </div>
+                                                <Link
+                                                    href={`/admin/downloads/${item.id}`}
+                                                    className="truncate font-medium text-ink hover:text-accent"
+                                                >
+                                                    {item.title || item.source_url}
+                                                </Link>
+                                            </div>
                                         </td>
-                                        <td className="px-4 py-3 text-[13px] text-ink-muted">
+                                        <td className="px-3 py-3 text-[13px] text-ink-muted">
                                             {platformLabel(item.platform_slug)}
                                         </td>
-                                        <td className="px-4 py-3">
+                                        <td className="px-3 py-3">
                                             <StatusPill status={item.status} />
                                         </td>
-                                        <td className="px-4 py-3 text-[13px] text-ink-muted tabular-nums">
+                                        <td className="px-3 py-3 text-[13px] text-ink-muted tabular-nums">
                                             {formatBytes(item.file_size_bytes)}
                                         </td>
-                                        <td className="px-4 py-3 text-[13px] text-ink-muted tabular-nums">
+                                        <td className="py-3 pl-3 text-[13px] text-ink-muted tabular-nums">
                                             {formatDateTime(item.created_at)}
                                         </td>
                                     </tr>
@@ -150,9 +197,11 @@ export default function Dashboard({ metrics, platforms, recentDownloads, telegra
                 </div>
             </section>
 
-            <section className="mt-8 flex flex-col gap-3 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+            <section className="retro-panel mt-8 flex flex-col gap-3 rounded-[6px] p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">Telegram bot</h2>
+                    <h2 className="font-display text-[18px] font-semibold tracking-[-0.015em] text-ink">
+                        Telegram bot
+                    </h2>
                     <p className="mt-1 text-[14px] text-ink-muted tabular-nums">
                         {telegram.bot_configured ? 'Bot token configured' : 'Bot token missing'} |{' '}
                         {telegram.approved_users} of {telegram.total_users} users approved

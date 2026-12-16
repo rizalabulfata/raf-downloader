@@ -113,8 +113,8 @@ function TelegramSetupSection({ setup }: { setup: TelegramSetupHelper }) {
     ];
 
     return (
-        <section className="mt-6 rounded-lg border border-border bg-surface p-5">
-            <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">Connect Telegram</h2>
+        <section className="retro-panel mt-6 rounded-[6px] p-5">
+            <h2 className="font-display text-[18px] font-semibold tracking-[-0.015em] text-ink">Connect Telegram</h2>
             <p className="mt-1 text-[14px] text-ink-muted">
                 Configure your bot credentials in <code className="text-[13px] text-ink">.env</code> and connect updates
                 via webhook (production) or long-polling (local development).
@@ -190,8 +190,8 @@ function TelegramCommandsSection({ commands }: { commands: TelegramCommands }) {
     };
 
     return (
-        <section className="mt-6 rounded-lg border border-border bg-surface p-5">
-            <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">Bot commands</h2>
+        <section className="retro-panel mt-6 rounded-[6px] p-5">
+            <h2 className="font-display text-[18px] font-semibold tracking-[-0.015em] text-ink">Bot commands</h2>
             <p className="mt-1 text-[14px] text-ink-muted">
                 Customize slash command names (1–32 lowercase letters, digits, or underscores). Reserved names{' '}
                 <code className="text-[13px] text-ink">start</code> and{' '}
@@ -237,7 +237,7 @@ function TelegramCommandsSection({ commands }: { commands: TelegramCommands }) {
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="rounded-md bg-accent px-4 py-2 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60"
+                        className="retro-btn rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
                     >
                         {form.processing ? 'Saving...' : 'Save commands'}
                     </button>
@@ -250,9 +250,11 @@ function TelegramCommandsSection({ commands }: { commands: TelegramCommands }) {
 export default function TelegramIndex({ users, webhook, commands, setup }: TelegramIndexProps) {
     return (
         <AdminLayout title="Telegram">
-            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">Telegram</h1>
+            <h1 className="font-display text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">
+                Telegram
+            </h1>
 
-            <section className="mt-6 flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+            <section className="retro-panel mt-6 flex flex-col gap-4 rounded-[6px] p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">Bot webhook</h2>
                     <p className="mt-1 text-[14px] text-ink-muted">
@@ -275,7 +277,7 @@ export default function TelegramIndex({ users, webhook, commands, setup }: Teleg
                         <button
                             type="submit"
                             disabled={processing || !webhook.configured}
-                            className="rounded-md bg-accent px-4 py-2 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60"
+                            className="retro-btn rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
                         >
                             {processing ? 'Syncing...' : 'Sync webhook'}
                         </button>
@@ -290,7 +292,7 @@ export default function TelegramIndex({ users, webhook, commands, setup }: Teleg
             <section className="mt-8">
                 <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">Bot users</h2>
 
-                <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-surface">
+                <div className="retro-panel mt-3 overflow-x-auto rounded-[6px]">
                     <table className="w-full border-collapse text-left">
                         <thead>
                             <tr className="border-b border-border bg-surface-subtle text-[13px] font-medium text-ink-muted">

@@ -49,7 +49,7 @@ function PlatformItem({ platform }: { platform: PlatformRow }) {
                     <select
                         value={form.data.max_quality}
                         onChange={(e) => form.setData('max_quality', e.target.value)}
-                        className="rounded-md border border-border bg-surface px-2.5 py-1.5 text-[14px] text-ink focus:border-accent focus:outline-none"
+                        className="rounded-[4px] border border-border bg-surface px-2.5 py-1.5 text-[14px] text-ink focus:border-accent focus:outline-none"
                     >
                         <option value="best">Best</option>
                         <option value="1080p">1080p</option>
@@ -66,14 +66,14 @@ function PlatformItem({ platform }: { platform: PlatformRow }) {
                         max={1000}
                         value={form.data.rate_limit_per_minute}
                         onChange={(e) => form.setData('rate_limit_per_minute', Number(e.target.value))}
-                        className="w-20 rounded-md border border-border bg-surface px-2.5 py-1.5 text-[14px] text-ink tabular-nums focus:border-accent focus:outline-none"
+                        className="w-20 rounded-[4px] border border-border bg-surface px-2.5 py-1.5 text-[14px] text-ink tabular-nums focus:border-accent focus:outline-none"
                     />
                 </label>
 
                 <button
                     type="submit"
                     disabled={form.processing}
-                    className="rounded-md border border-border bg-surface px-3.5 py-1.5 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
+                    className="rounded-[4px] border border-border bg-surface px-3.5 py-1.5 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
                 >
                     {form.processing ? 'Saving...' : 'Save'}
                 </button>
@@ -85,12 +85,14 @@ function PlatformItem({ platform }: { platform: PlatformRow }) {
 export default function PlatformsIndex({ platforms }: PlatformsIndexProps) {
     return (
         <AdminLayout title="Platforms">
-            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">Platforms</h1>
+            <h1 className="font-display text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">
+                Platforms
+            </h1>
             <p className="mt-1.5 text-[15px] text-ink-muted">
                 Enable supported media extractors and set quality and rate limits.
             </p>
 
-            <div className="mt-6 divide-y divide-border rounded-lg border border-border bg-surface">
+            <div className="retro-panel mt-6 divide-y divide-border rounded-[6px]">
                 {platforms.map((platform) => (
                     <PlatformItem key={platform.id} platform={platform} />
                 ))}

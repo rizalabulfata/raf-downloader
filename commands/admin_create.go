@@ -56,6 +56,8 @@ func (a *AdminCreate) Run(ctx context.Context, c *console.Console) error {
 			Name:            strings.TrimSpace(a.name),
 			Email:           email,
 			IsAdmin:         true,
+			IsActive:        true,
+			DailyQuota:      20,
 			EmailVerifiedAt: &now,
 			Password:        hashed,
 		}

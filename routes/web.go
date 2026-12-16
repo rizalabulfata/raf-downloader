@@ -14,6 +14,10 @@ import (
 	"app/handlers/downloadfiles"
 	"app/handlers/downloadretries"
 	"app/handlers/downloads"
+	"app/handlers/memberdownloadfiles"
+	"app/handlers/memberdownloadretries"
+	"app/handlers/memberdownloads"
+	"app/handlers/memberdownloadthumbnails"
 	"app/handlers/platforms"
 	"app/handlers/sessions"
 	"app/handlers/settings"
@@ -21,11 +25,12 @@ import (
 	"app/handlers/telegramcommands"
 	"app/handlers/telegramusers"
 	"app/handlers/telegramwebhooks"
+	"app/handlers/users"
 	"app/handlers/welcome"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", welcome.Show)
+	route.Get("/", welcome.Show).Name("home")
 
 	route.Get("/files/{download}", signedfiles.Show).
 		Name("files.show").
@@ -40,8 +45,17 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
 	})
 
+	route.Middleware(auth.Authenticate{}, admin.RequireActive{}).Group(func(route *routing.Router) {
+		route.Get("/downloads", memberdownloads.Index).Name("downloads.index")
+		route.Post("/downloads", memberdownloads.Store).Name("downloads.store")
+		route.Get("/downloads/{download}", memberdownloads.Show).Name("downloads.show")
+		route.Post("/downloads/{download}/retry", memberdownloadretries.Store).Name("downloads.retry")
+		route.Get("/downloads/{download}/file", memberdownloadfiles.Show).Name("downloads.file")
+		route.Get("/downloads/{download}/thumbnail", memberdownloadthumbnails.Show).Name("downloads.thumbnail")
+	})
+
 	route.Prefix("/admin").
-		Middleware(auth.Authenticate{}, admin.RequireAdmin{}).
+		Middleware(auth.Authenticate{}, admin.RequireActive{}, admin.RequireAdmin{}).
 		Group(func(route *routing.Router) {
 			route.Get("", dashboard.Index).Name("dashboard")
 
@@ -54,6 +68,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 			route.Get("/platforms", platforms.Index).Name("admin.platforms.index")
 			route.Patch("/platforms/{platform}", platforms.Update).Name("admin.platforms.update")
+
+			route.Get("/users", users.Index).Name("admin.users.index")
+			route.Post("/users", users.Store).Name("admin.users.store")
+			route.Patch("/users/{user}", users.Update).Name("admin.users.update")
 
 			route.Get("/telegram", telegramusers.Index).Name("admin.telegram.index")
 			route.Patch("/telegram/users/{telegramUser}", telegramusers.Update).Name("admin.telegram.users.update")

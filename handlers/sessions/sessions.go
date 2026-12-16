@@ -53,7 +53,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if user == nil || !user.IsAdmin {
+	if user == nil || !user.IsActive {
 		_ = rate.Hit(r, key, limit)
 
 		return web.Invalid("email", "These credentials do not match our records.")
@@ -65,7 +65,11 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return auth.RedirectIntendedRoute("dashboard")
+	if user.IsAdmin {
+		return auth.RedirectIntendedRoute("dashboard")
+	}
+
+	return auth.RedirectIntendedRoute("home")
 }
 
 func Destroy(r *web.Request) *web.Response {

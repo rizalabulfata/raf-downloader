@@ -29,6 +29,7 @@ type Download struct {
 	Title             *string                 `json:"title"`
 	AuthorHandle      *string                 `json:"author_handle"`
 	ThumbnailURL      *string                 `json:"thumbnail_url"`
+	ThumbnailPath     *string                 `json:"thumbnail_path"`
 	Status            string                  `json:"status" db:",default"`
 	RequestedVia      string                  `json:"requested_via" db:",default"`
 	Quality           string                  `json:"quality" db:",default"`

@@ -27,6 +27,12 @@ type TelegramSummary struct {
 	TotalUsers    int64  `json:"total_users"`
 }
 
+type AttentionSummary struct {
+	Failed24h    int64  `json:"failed_24h"`
+	StuckQueue   int64  `json:"stuck_queue"`
+	WebhookError string `json:"webhook_error"`
+}
+
 func Index(r *web.Request) *web.Response {
 	since := date.Now(r).Add(-24 * time.Hour)
 
@@ -112,12 +118,36 @@ func Index(r *web.Request) *web.Response {
 
 	svc := services.From(r)
 
+	stuckCutoff := date.Now(r).Add(-10 * time.Minute)
+	stuckQueue, err := db.Table("downloads").
+		WhereNull("deleted_at").
+		WhereEq("status", models.StatusProcessing).
+		Where("started_at", "<", stuckCutoff).
+		Count(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	webhookError := ""
+	if svc.Telegram.Configured() {
+		if info, infoErr := svc.Telegram.GetWebhookInfo(r); infoErr != nil {
+			webhookError = infoErr.Error()
+		} else if info.LastErrorMessage != "" {
+			webhookError = info.LastErrorMessage
+		}
+	}
+
 	return inertia.Render("Admin/Dashboard", inertia.Props{
 		"metrics": Metrics{
 			Downloads24h: int64(downloads24h),
 			ActiveQueue:  int64(activeQueue),
 			SuccessRate:  successRate,
 			StorageBytes: storageBytes,
+		},
+		"attention": AttentionSummary{
+			Failed24h:    int64(failed24h),
+			StuckQueue:   int64(stuckQueue),
+			WebhookError: webhookError,
 		},
 		"platforms":       platforms,
 		"recentDownloads": recentDownloads,

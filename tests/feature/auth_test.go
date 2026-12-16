@@ -44,7 +44,7 @@ func TestAdminCanLogInAndAccessDashboard(t *testing.T) {
 	client.Get("/admin").AssertOK().AssertInertia("Admin/Dashboard")
 }
 
-func TestNonAdminCannotLogInOrAccessAdmin(t *testing.T) {
+func TestMemberCanLogInToHomeAndCannotAccessAdmin(t *testing.T) {
 	client := tests.New(t)
 	hashed, err := hash.Make(client.Context(), "secret-password")
 	if err != nil {
@@ -61,9 +61,31 @@ func TestNonAdminCannotLogInOrAccessAdmin(t *testing.T) {
 			"email":    {user.Email},
 			"password": {"secret-password"},
 		}).
-		AssertRedirectBackWithErrors("email")
+		AssertRedirect("/")
 
 	client.ActingAs(&user).Get("/admin").AssertForbidden()
+}
+
+func TestDisabledUserCannotLogInOrAccessMemberRoutes(t *testing.T) {
+	client := tests.New(t)
+	hashed, err := hash.Make(client.Context(), "secret-password")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	disabled := client.Create(factories.User.State(factories.Disabled), func(u *models.User) {
+		u.Email = "disabled@example.com"
+		u.Password = hashed
+	})
+
+	client.From("/login").
+		Post("/login", url.Values{
+			"email":    {disabled.Email},
+			"password": {"secret-password"},
+		}).
+		AssertRedirectBackWithErrors("email")
+
+	client.WithoutRedirects().ActingAs(&disabled).Get("/downloads").AssertRedirect("/login")
 }
 
 func TestLoginRateLimitsRepeatedFailures(t *testing.T) {

@@ -3,6 +3,8 @@ export interface AuthUser {
     name: string;
     email: string;
     is_admin: boolean;
+    is_active: boolean;
+    daily_quota: number;
 }
 
 export interface SharedPageProps {
@@ -40,6 +42,7 @@ export interface Download {
     title: string | null;
     author_handle: string | null;
     thumbnail_url: string | null;
+    thumbnail_path: string | null;
     status: DownloadStatus;
     requested_via: DownloadSource;
     quality: string;
@@ -132,6 +135,30 @@ export interface TelegramSetupHelper {
     token_configured: boolean;
     secret_configured: boolean;
     webhook_url_configured: boolean;
+}
+
+export interface DashboardAttention {
+    failed_24h: number;
+    stuck_queue: number;
+    webhook_error: string;
+}
+
+export interface MemberQuota {
+    used: number;
+    limit: number;
+    remaining: number;
+    next_slot_at: string | null;
+}
+
+export interface AdminUserRow {
+    id: number;
+    name: string;
+    email: string;
+    is_admin: boolean;
+    is_active: boolean;
+    daily_quota: number;
+    downloads_24h: number;
+    created_at: string;
 }
 
 export interface TelegramCommands {

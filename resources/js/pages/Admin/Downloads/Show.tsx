@@ -20,7 +20,7 @@ export default function DownloadShow({ download }: DownloadShowProps) {
                     >
                         Back to downloads
                     </Link>
-                    <h1 className="mt-2 text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">
+                    <h1 className="font-display mt-2 text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">
                         {download.title || `Download #${download.id}`}
                     </h1>
                 </div>
@@ -29,7 +29,7 @@ export default function DownloadShow({ download }: DownloadShowProps) {
                     {download.status === 'completed' && download.file_path && (
                         <a
                             href={`/admin/downloads/${download.id}/file`}
-                            className="rounded-md bg-accent px-4 py-2 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-accent-hover"
+                            className="retro-btn rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover"
                         >
                             Download file
                         </a>
@@ -40,7 +40,7 @@ export default function DownloadShow({ download }: DownloadShowProps) {
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="rounded-md border border-border bg-surface px-4 py-2 text-[14px] font-medium text-accent transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-60"
+                                    className="rounded-[4px] border border-border bg-surface px-4 py-2 text-[14px] font-medium text-accent transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-60"
                                 >
                                     Retry delivery
                                 </button>
@@ -53,7 +53,7 @@ export default function DownloadShow({ download }: DownloadShowProps) {
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="rounded-md bg-accent px-4 py-2 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60"
+                                    className="retro-btn rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
                                 >
                                     Retry download
                                 </button>
@@ -65,7 +65,7 @@ export default function DownloadShow({ download }: DownloadShowProps) {
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="rounded-md border border-border bg-surface px-4 py-2 text-[14px] font-medium text-status-failed transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-60"
+                                className="rounded-[4px] border border-border bg-surface px-4 py-2 text-[14px] font-medium text-status-failed transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-60"
                             >
                                 Delete
                             </button>
@@ -74,7 +74,7 @@ export default function DownloadShow({ download }: DownloadShowProps) {
                 </div>
             </div>
 
-            <section className="mt-6 rounded-lg border border-border bg-surface">
+            <section className="retro-panel mt-6 rounded-[6px]">
                 <dl className="divide-y divide-border text-[15px]">
                     <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
                         <dt className="text-[14px] font-medium text-ink-muted">Status</dt>
