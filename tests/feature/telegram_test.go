@@ -37,12 +37,13 @@ type sentVideo struct {
 }
 
 type fakeTelegramClient struct {
-	configured bool
-	nextMsgID  int64
-	messages   []sentMessage
-	edits      []sentMessage
-	videos     []sentVideo
-	deleted    []int64
+	configured     bool
+	nextMsgID      int64
+	messages       []sentMessage
+	edits          []sentMessage
+	videos         []sentVideo
+	deleted        []int64
+	syncedCommands []telegram.BotCommand
 }
 
 func (f *fakeTelegramClient) Configured() bool { return f.configured }
@@ -72,7 +73,10 @@ func (f *fakeTelegramClient) SetWebhook(context.Context, string, string) error {
 func (f *fakeTelegramClient) GetWebhookInfo(context.Context) (telegram.WebhookInfo, error) {
 	return telegram.WebhookInfo{}, nil
 }
-func (f *fakeTelegramClient) SetMyCommands(context.Context, []telegram.BotCommand) error { return nil }
+func (f *fakeTelegramClient) SetMyCommands(_ context.Context, cmds []telegram.BotCommand) error {
+	f.syncedCommands = cmds
+	return nil
+}
 func (f *fakeTelegramClient) GetUpdates(context.Context, int64, int) ([]telegram.Update, error) {
 	return nil, nil
 }
@@ -288,5 +292,151 @@ func TestAdminCanApproveTelegramUser(t *testing.T) {
 		"id":          tgUser.ID,
 		"is_allowed":  true,
 		"daily_quota": 50,
+	})
+}
+
+func TestAdminCanUpdateTelegramCommands(t *testing.T) {
+	client := tests.New(t)
+	adminUser := client.Create(factories.User.State(factories.Admin))
+	fakeTG := &fakeTelegramClient{configured: true}
+	services.From(client.Context()).Telegram = fakeTG
+
+	validPayload := map[string]any{
+		"download_x_video":      "x_save",
+		"download_tiktok_video": "tt_save",
+		"download_tiktok_story": "tts_save",
+		"download_instagram":    "ig_save",
+		"download_youtube":      "yt_save",
+		"download":              "dl",
+		"status":                "st",
+		"history":               "hist",
+	}
+
+	client.ActingAs(&adminUser).
+		From("/admin/telegram").
+		PatchJSON("/admin/telegram/commands", validPayload).
+		AssertRedirect("/admin/telegram")
+
+	if len(fakeTG.syncedCommands) == 0 {
+		t.Fatal("expected SetMyCommands to be called with updated commands")
+	}
+
+	foundIG := false
+	for _, cmd := range fakeTG.syncedCommands {
+		if cmd.Command == "ig_save" {
+			foundIG = true
+			break
+		}
+	}
+	if !foundIG {
+		t.Fatalf("expected synced commands to include ig_save, got %+v", fakeTG.syncedCommands)
+	}
+
+	saved, err := models.GetStringMapSetting(client.Context(), models.SettingTelegramCommands)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved[telegram.CmdDownloadInstagram] != "ig_save" || saved[telegram.CmdDownloadYouTube] != "yt_save" {
+		t.Fatalf("unexpected saved commands map: %+v", saved)
+	}
+
+	reservedPayload := map[string]any{
+		"download_x_video":      "start",
+		"download_tiktok_video": "tt_save",
+		"download_tiktok_story": "tts_save",
+		"download_instagram":    "ig_save",
+		"download_youtube":      "yt_save",
+		"download":              "dl",
+		"status":                "st",
+		"history":               "hist",
+	}
+	client.ActingAs(&adminUser).
+		From("/admin/telegram").
+		PatchJSON("/admin/telegram/commands", reservedPayload).
+		AssertUnprocessable()
+
+	duplicatePayload := map[string]any{
+		"download_x_video":      "same_cmd",
+		"download_tiktok_video": "same_cmd",
+		"download_tiktok_story": "tts_save",
+		"download_instagram":    "ig_save",
+		"download_youtube":      "yt_save",
+		"download":              "dl",
+		"status":                "st",
+		"history":               "hist",
+	}
+	client.ActingAs(&adminUser).
+		From("/admin/telegram").
+		PatchJSON("/admin/telegram/commands", duplicatePayload).
+		AssertUnprocessable()
+}
+
+func TestPhase7PlatformsQueueViaTelegramWhenEnabled(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{
+		"TELEGRAM_WEBHOOK_SECRET": "top-secret-token",
+	}))
+	client.Seed("platforms")
+	fakeTG := &fakeTelegramClient{configured: true}
+	services.From(client.Context()).Telegram = fakeTG
+	queued := queuetest.New(client)
+
+	tgUser := client.Create(factories.TelegramUser.State(factories.AllowedTelegramUser), func(u *models.TelegramUser) {
+		u.TelegramID = 888001
+		u.DailyQuota = 10
+	})
+
+	sendUpdate := func(updateID int64, text string) {
+		update := telegram.Update{
+			UpdateID: updateID,
+			Message: &telegram.Message{
+				MessageID: updateID,
+				From:      &telegram.User{ID: tgUser.TelegramID, FirstName: "Rizal"},
+				Chat:      telegram.Chat{ID: tgUser.TelegramID, Type: "private"},
+				Text:      text,
+			},
+		}
+		client.WithHeader("X-Telegram-Bot-Api-Secret-Token", "top-secret-token").
+			PostJSON("/api/telegram/webhook", update).
+			AssertOK()
+	}
+
+	// Disabled by default: Instagram should be rejected.
+	sendUpdate(3001, "/download_instagram https://www.instagram.com/reel/C123456/")
+	client.AssertDatabaseCount("downloads", 0)
+	if len(fakeTG.messages) != 1 || !strings.Contains(strings.ToLower(fakeTG.messages[0].text), "disabled") {
+		t.Fatalf("expected disabled platform notice, got %+v", fakeTG.messages)
+	}
+
+	// Enable Phase 7 platforms.
+	for _, slug := range []string{models.PlatformTikTokStory, models.PlatformInstagramReel, models.PlatformYouTubeVideo} {
+		p, err := model.Query[models.Platform]().WhereEq("slug", slug).First(client.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.Enabled = true
+		if err := model.Save(client.Context(), &p); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	sendUpdate(3002, "/download_tiktok_story https://www.tiktok.com/@artum8.9/story/7718617083684195592")
+	sendUpdate(3003, "/ig https://www.instagram.com/reel/C123456/")
+	sendUpdate(3004, "/yt https://youtu.be/dQw4w9WgXcQ")
+
+	client.AssertDatabaseCount("downloads", 3)
+	client.AssertDatabaseHas("downloads", db.Values{
+		"telegram_user_id": tgUser.ID,
+		"platform_slug":    models.PlatformTikTokStory,
+	})
+	client.AssertDatabaseHas("downloads", db.Values{
+		"telegram_user_id": tgUser.ID,
+		"platform_slug":    models.PlatformInstagramReel,
+	})
+	client.AssertDatabaseHas("downloads", db.Values{
+		"telegram_user_id": tgUser.ID,
+		"platform_slug":    models.PlatformYouTubeVideo,
+	})
+	queued.AssertPushed(func(job queuetest.Job[jobs.ProcessDownload]) bool {
+		return job.Job.DownloadID > 0
 	})
 }

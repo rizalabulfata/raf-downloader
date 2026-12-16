@@ -18,6 +18,7 @@ import (
 	"app/handlers/sessions"
 	"app/handlers/settings"
 	"app/handlers/signedfiles"
+	"app/handlers/telegramcommands"
 	"app/handlers/telegramusers"
 	"app/handlers/telegramwebhooks"
 	"app/handlers/welcome"
@@ -57,6 +58,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 			route.Get("/telegram", telegramusers.Index).Name("admin.telegram.index")
 			route.Patch("/telegram/users/{telegramUser}", telegramusers.Update).Name("admin.telegram.users.update")
 			route.Post("/telegram/webhook", telegramwebhooks.Store).Name("admin.telegram.webhook")
+			route.Patch("/telegram/commands", telegramcommands.Update).Name("admin.telegram.commands.update")
 
 			route.Get("/settings", settings.Edit).Name("admin.settings.edit")
 			route.Patch("/settings", settings.Update).Name("admin.settings.update")

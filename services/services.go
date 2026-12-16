@@ -50,7 +50,10 @@ func New(env *config.Env, app *laravel.App) Services {
 	manager := downloader.NewManager(
 		dlCfg,
 		downloader.NewTikTokVideoExtractor(dlCfg),
+		downloader.NewTikTokStoryExtractor(dlCfg),
 		downloader.NewXVideoExtractor(dlCfg),
+		downloader.NewInstagramExtractor(dlCfg),
+		downloader.NewYouTubeExtractor(dlCfg),
 	)
 
 	return Services{

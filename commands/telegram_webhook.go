@@ -7,6 +7,7 @@ import (
 
 	"go.laravel.com/console"
 
+	"app/actions"
 	"app/services"
 	"app/support/telegram"
 )
@@ -41,7 +42,7 @@ func (t *TelegramWebhook) Run(ctx context.Context, c *console.Console) error {
 	if err := svc.Telegram.SetWebhook(ctx, targetURL, svc.Config.TelegramWebhookSecret); err != nil {
 		return err
 	}
-	if err := svc.Telegram.SetMyCommands(ctx, telegram.DefaultBotCommands()); err != nil {
+	if err := svc.Telegram.SetMyCommands(ctx, telegram.BuildBotCommands(actions.EffectiveTelegramCommands(ctx))); err != nil {
 		return err
 	}
 

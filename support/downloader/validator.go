@@ -29,6 +29,19 @@ var allowedXHosts = map[string]bool{
 	"mobile.twitter.com": true,
 }
 
+var allowedInstagramHosts = map[string]bool{
+	"instagram.com":     true,
+	"www.instagram.com": true,
+	"m.instagram.com":   true,
+}
+
+var allowedYouTubeHosts = map[string]bool{
+	"youtube.com":   true,
+	"www.youtube.com": true,
+	"m.youtube.com": true,
+	"youtu.be":      true,
+}
+
 func ValidateURL(rawURL string) (*url.URL, error) {
 	trimmed := strings.TrimSpace(rawURL)
 	if trimmed == "" || len(trimmed) > 2048 {
@@ -58,7 +71,7 @@ func ValidateURL(rawURL string) (*url.URL, error) {
 		return nil, ErrInvalidURL
 	}
 
-	if !allowedTikTokHosts[host] && !allowedXHosts[host] {
+	if !allowedTikTokHosts[host] && !allowedXHosts[host] && !allowedInstagramHosts[host] && !allowedYouTubeHosts[host] {
 		return nil, ErrInvalidURL
 	}
 
@@ -100,4 +113,60 @@ func MatchesXVideo(rawURL string) bool {
 	}
 
 	return strings.Contains(u.Path, "/status/")
+}
+
+func MatchesTikTokStory(rawURL string) bool {
+	u, err := ValidateURL(rawURL)
+	if err != nil {
+		return false
+	}
+
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	if !allowedTikTokHosts[host] {
+		return false
+	}
+
+	return strings.Contains(u.Path, "/story/")
+}
+
+func MatchesInstagram(rawURL string) bool {
+	u, err := ValidateURL(rawURL)
+	if err != nil {
+		return false
+	}
+
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	if !allowedInstagramHosts[host] {
+		return false
+	}
+
+	for _, prefix := range []string{"/reel/", "/reels/", "/p/", "/tv/", "/stories/"} {
+		if strings.Contains(u.Path, prefix) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func MatchesYouTube(rawURL string) bool {
+	u, err := ValidateURL(rawURL)
+	if err != nil {
+		return false
+	}
+
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	if !allowedYouTubeHosts[host] {
+		return false
+	}
+
+	if host == "youtu.be" {
+		return strings.Trim(u.Path, "/") != ""
+	}
+
+	if u.Path == "/watch" && strings.TrimSpace(u.Query().Get("v")) != "" {
+		return true
+	}
+
+	return strings.HasPrefix(u.Path, "/shorts/") && len(strings.Trim(u.Path, "/")) > len("shorts/")
 }

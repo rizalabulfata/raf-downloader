@@ -8,12 +8,18 @@ type ParsedCommand struct {
 }
 
 var commandAliases = map[string]string{
-	"x":   "download_x_video",
-	"tt":  "download_tiktok_video",
-	"tts": "download_tiktok_story",
+	"x":   CmdDownloadXVideo,
+	"tt":  CmdDownloadTikTokVideo,
+	"tts": CmdDownloadTikTokStory,
+	"ig":  CmdDownloadInstagram,
+	"yt":  CmdDownloadYouTube,
 }
 
 func ParseCommand(text string) (ParsedCommand, bool) {
+	return ParseCommandWithMap(text, nil)
+}
+
+func ParseCommandWithMap(text string, configured map[string]string) (ParsedCommand, bool) {
 	trimmed := strings.TrimSpace(text)
 	if !strings.HasPrefix(trimmed, "/") {
 		return ParsedCommand{}, false
@@ -32,6 +38,15 @@ func ParseCommand(text string) (ParsedCommand, bool) {
 	name := strings.ToLower(strings.ReplaceAll(rawCmd, "-", "_"))
 	if name == "" {
 		return ParsedCommand{}, false
+	}
+
+	if len(configured) > 0 {
+		for canonical, customName := range configured {
+			if customName == name {
+				name = canonical
+				break
+			}
+		}
 	}
 
 	if canonical, ok := commandAliases[name]; ok {

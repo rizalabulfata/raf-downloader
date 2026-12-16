@@ -25,7 +25,7 @@ func (*TelegramPoll) Run(ctx context.Context, c *console.Console) error {
 		return errors.New("TELEGRAM_BOT_TOKEN is not configured")
 	}
 
-	_ = tg.SetMyCommands(ctx, telegram.DefaultBotCommands())
+	_ = tg.SetMyCommands(ctx, telegram.BuildBotCommands(actions.EffectiveTelegramCommands(ctx)))
 	c.Info("Listening for Telegram updates...")
 
 	var offset int64

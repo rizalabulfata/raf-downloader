@@ -18,6 +18,22 @@ import (
 	"app/support/telegram"
 )
 
+func EffectiveTelegramCommands(ctx context.Context) map[string]string {
+	merged := telegram.DefaultCommandNames()
+	saved, err := models.GetStringMapSetting(ctx, models.SettingTelegramCommands)
+	if err != nil {
+		return merged
+	}
+
+	for key, val := range saved {
+		if _, exists := merged[key]; exists && telegram.ValidateCommandName(val) {
+			merged[key] = val
+		}
+	}
+
+	return merged
+}
+
 func HandleTelegramUpdate(ctx context.Context, update telegram.Update) error {
 	if update.UpdateID == 0 {
 		return nil
@@ -60,7 +76,8 @@ func HandleTelegramUpdate(ctx context.Context, update telegram.Update) error {
 		return err
 	}
 
-	cmd, ok := telegram.ParseCommand(update.Message.Text)
+	cmdMap := EffectiveTelegramCommands(ctx)
+	cmd, ok := telegram.ParseCommandWithMap(update.Message.Text, cmdMap)
 	if !ok {
 		_, err := tg.SendMessage(ctx, chatID, "Send /help to see supported commands.")
 		return err
@@ -68,19 +85,22 @@ func HandleTelegramUpdate(ctx context.Context, update telegram.Update) error {
 
 	switch cmd.Name {
 	case "start", "help":
-		return replyTelegramHelp(ctx, tg, chatID)
-	case "download_tiktok_story":
-		_, err := tg.SendMessage(ctx, chatID, "TikTok stories are not yet supported.")
-		return err
-	case "download_x_video":
+		return replyTelegramHelp(ctx, tg, chatID, cmdMap)
+	case telegram.CmdDownloadXVideo:
 		return handleTelegramDownload(ctx, tg, &tgUser, chatID, models.PlatformXVideo, cmd.Arg)
-	case "download_tiktok_video":
+	case telegram.CmdDownloadTikTokVideo:
 		return handleTelegramDownload(ctx, tg, &tgUser, chatID, models.PlatformTikTokVideo, cmd.Arg)
-	case "download":
+	case telegram.CmdDownloadTikTokStory:
+		return handleTelegramDownload(ctx, tg, &tgUser, chatID, models.PlatformTikTokStory, cmd.Arg)
+	case telegram.CmdDownloadInstagram:
+		return handleTelegramDownload(ctx, tg, &tgUser, chatID, models.PlatformInstagramReel, cmd.Arg)
+	case telegram.CmdDownloadYouTube:
+		return handleTelegramDownload(ctx, tg, &tgUser, chatID, models.PlatformYouTubeVideo, cmd.Arg)
+	case telegram.CmdDownload:
 		return handleTelegramDownload(ctx, tg, &tgUser, chatID, "", cmd.Arg)
-	case "status":
+	case telegram.CmdStatus:
 		return replyTelegramStatus(ctx, tg, &tgUser, chatID, cmd.Arg)
-	case "history":
+	case telegram.CmdHistory:
 		return replyTelegramHistory(ctx, tg, &tgUser, chatID)
 	default:
 		_, err := tg.SendMessage(ctx, chatID, "Unknown command. Send /help for supported commands.")
@@ -136,7 +156,7 @@ func upsertTelegramUser(ctx context.Context, from *telegram.User) (models.Telegr
 	return existing, nil
 }
 
-func replyTelegramHelp(ctx context.Context, tg telegram.Client, chatID int64) error {
+func replyTelegramHelp(ctx context.Context, tg telegram.Client, chatID int64, cmdMap map[string]string) error {
 	platforms, err := model.Query[models.Platform]().
 		WhereEq("enabled", true).
 		OrderBy("name").
@@ -156,12 +176,23 @@ func replyTelegramHelp(ctx context.Context, tg telegram.Client, chatID int64) er
 
 	msg := fmt.Sprintf(
 		"Enabled platforms: %s\n\nCommands:\n"+
-			"/download_x_video <url> (or /x)\n"+
-			"/download_tiktok_video <url> (or /tt)\n"+
-			"/download <url>\n"+
-			"/status <id>\n"+
-			"/history",
+			"/%s <url>\n"+
+			"/%s <url>\n"+
+			"/%s <url>\n"+
+			"/%s <url>\n"+
+			"/%s <url>\n"+
+			"/%s <url>\n"+
+			"/%s <id>\n"+
+			"/%s",
 		enabledList,
+		cmdMap[telegram.CmdDownloadXVideo],
+		cmdMap[telegram.CmdDownloadTikTokVideo],
+		cmdMap[telegram.CmdDownloadTikTokStory],
+		cmdMap[telegram.CmdDownloadInstagram],
+		cmdMap[telegram.CmdDownloadYouTube],
+		cmdMap[telegram.CmdDownload],
+		cmdMap[telegram.CmdStatus],
+		cmdMap[telegram.CmdHistory],
 	)
 
 	_, err = tg.SendMessage(ctx, chatID, msg)
@@ -184,7 +215,7 @@ func handleTelegramDownload(ctx context.Context, tg telegram.Client, tgUser *mod
 	if err != nil {
 		switch {
 		case errors.Is(err, downloader.ErrInvalidURL):
-			_, sendErr := tg.SendMessage(ctx, chatID, "Invalid URL. Send an HTTPS TikTok or X/Twitter video link.")
+			_, sendErr := tg.SendMessage(ctx, chatID, "Invalid URL. Send an HTTPS TikTok, X/Twitter, Instagram, or YouTube link.")
 			return sendErr
 		case errors.Is(err, downloader.ErrUnsupportedPlatform):
 			_, sendErr := tg.SendMessage(ctx, chatID, "No enabled extractor supports this URL.")

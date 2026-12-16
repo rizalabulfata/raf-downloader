@@ -9,6 +9,11 @@ func TestValidateURL(t *testing.T) {
 		"https://www.tiktok.com/@artum8.9/video/7718617083684195592?is_from_webapp=1",
 		"https://vm.tiktok.com/ZM123456/",
 		"https://vt.tiktok.com/ZS123456/",
+		"https://www.tiktok.com/@artum8.9/story/7718617083684195592",
+		"https://www.instagram.com/reel/C1234567890/",
+		"https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+		"https://youtube.com/shorts/abc123DEF",
+		"https://youtu.be/dQw4w9WgXcQ",
 	}
 
 	for _, raw := range valid {
@@ -58,5 +63,35 @@ func TestPlatformMatchers(t *testing.T) {
 	}
 	if MatchesXVideo("https://x.com/home") {
 		t.Error("expected non-status X URL not to match")
+	}
+
+	if !MatchesTikTokStory("https://www.tiktok.com/@user/story/12345") {
+		t.Error("expected TikTok story URL to match")
+	}
+	if MatchesTikTokStory("https://www.tiktok.com/@user/video/12345") {
+		t.Error("expected TikTok video URL not to match TikTokStory")
+	}
+
+	if !MatchesInstagram("https://www.instagram.com/reel/C123456/") {
+		t.Error("expected Instagram reel URL to match")
+	}
+	if !MatchesInstagram("https://instagram.com/p/C123456/") {
+		t.Error("expected Instagram post URL to match")
+	}
+	if MatchesInstagram("https://www.instagram.com/explore/") {
+		t.Error("expected Instagram explore URL not to match")
+	}
+
+	if !MatchesYouTube("https://www.youtube.com/watch?v=dQw4w9WgXcQ") {
+		t.Error("expected YouTube watch URL to match")
+	}
+	if !MatchesYouTube("https://youtube.com/shorts/abc123DEF") {
+		t.Error("expected YouTube shorts URL to match")
+	}
+	if !MatchesYouTube("https://youtu.be/dQw4w9WgXcQ") {
+		t.Error("expected youtu.be URL to match")
+	}
+	if MatchesYouTube("https://www.youtube.com/watch") {
+		t.Error("expected YouTube watch URL without v param not to match")
 	}
 }

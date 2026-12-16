@@ -4,6 +4,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/services"
 	"app/support/telegram"
 )
@@ -24,7 +25,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Back()
 	}
 
-	if err := svc.Telegram.SetMyCommands(r, telegram.DefaultBotCommands()); err != nil {
+	if err := svc.Telegram.SetMyCommands(r, telegram.BuildBotCommands(actions.EffectiveTelegramCommands(r))); err != nil {
 		inertia.Flash(r, "error", "Webhook set, but failed to update commands: "+err.Error())
 		return web.Back()
 	}

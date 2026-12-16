@@ -159,6 +159,31 @@ func TestAdminCanUpdatePlatformsAndIsBlockedWithoutExtractor(t *testing.T) {
 			"max_quality":           "best",
 			"rate_limit_per_minute": 20,
 		}).
+		AssertRedirect("/admin/platforms")
+
+	client.AssertDatabaseHas("platforms", db.Values{
+		"id":      storyPlatform.ID,
+		"enabled": true,
+	})
+
+	unsupported := models.Platform{
+		Slug:               "vimeo_video",
+		Name:               "Vimeo",
+		ExtractorDriver:    "ytdlp",
+		MaxQuality:         "best",
+		RateLimitPerMinute: 20,
+	}
+	if err := model.Create(client.Context(), &unsupported); err != nil {
+		t.Fatal(err)
+	}
+
+	client.ActingAs(&adminUser).
+		From("/admin/platforms").
+		PatchJSON(fmt.Sprintf("/admin/platforms/%d", unsupported.ID), map[string]any{
+			"enabled":               true,
+			"max_quality":           "best",
+			"rate_limit_per_minute": 20,
+		}).
 		AssertUnprocessable()
 }
 

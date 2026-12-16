@@ -1,12 +1,16 @@
 package telegramusers
 
 import (
+	"strings"
+
+	"go.laravel.com/config"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/services"
 )
@@ -17,6 +21,13 @@ type WebhookStatus struct {
 	RemoteURL      string `json:"remote_url"`
 	PendingUpdates int    `json:"pending_updates"`
 	LastError      string `json:"last_error"`
+}
+
+type SetupHelper struct {
+	WebhookEndpoint      string `json:"webhook_endpoint"`
+	TokenConfigured      bool   `json:"token_configured"`
+	SecretConfigured     bool   `json:"secret_configured"`
+	WebhookURLConfigured bool   `json:"webhook_url_configured"`
 }
 
 type UpdateTelegramUser struct {
@@ -57,9 +68,18 @@ func Index(r *web.Request) *web.Response {
 		}
 	}
 
+	appURL := strings.TrimRight(config.From(r).App.URL, "/")
+
 	return inertia.Render("Admin/Telegram/Index", inertia.Props{
-		"users":   users,
-		"webhook": status,
+		"users":    users,
+		"webhook":  status,
+		"commands": actions.EffectiveTelegramCommands(r),
+		"setup": SetupHelper{
+			WebhookEndpoint:      appURL + "/api/telegram/webhook",
+			TokenConfigured:      svc.Config.TelegramBotToken != "",
+			SecretConfigured:     svc.Config.TelegramWebhookSecret != "",
+			WebhookURLConfigured: svc.Config.TelegramWebhookURL != "",
+		},
 	})
 }
 
