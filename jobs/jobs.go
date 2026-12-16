@@ -1,3 +1,7 @@
 package jobs
 
-var All = []any{}
+var All = []any{
+	ProcessDownload{},
+	FailStuckDownloads{},
+	CleanupExpiredDownloads{},
+}

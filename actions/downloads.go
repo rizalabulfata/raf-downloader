@@ -1,0 +1,160 @@
+package actions
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"os"
+	"time"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/queue"
+
+	"app/jobs"
+	"app/models"
+	"app/services"
+	"app/support/downloader"
+)
+
+var (
+	ErrPlatformDisabled = errors.New("platform is currently disabled")
+	ErrQuotaExceeded    = errors.New("daily download quota exceeded")
+	ErrNotRetryable     = errors.New("only failed downloads can be retried")
+)
+
+type QueueDownloadParams struct {
+	UserID         *int64
+	TelegramUserID *int64
+	TelegramChatID *int64
+	PlatformSlug   string
+	SourceURL      string
+	RequestedVia   string
+	Quality        string
+}
+
+func QueueDownload(ctx context.Context, params QueueDownloadParams) (models.Download, error) {
+	parsedURL, err := downloader.ValidateURL(params.SourceURL)
+	if err != nil {
+		return models.Download{}, err
+	}
+
+	mgr := services.From(ctx).Downloader
+	slug := params.PlatformSlug
+	if slug == "" {
+		ext, err := mgr.Match(parsedURL.String())
+		if err != nil {
+			return models.Download{}, err
+		}
+		slug = ext.Slug()
+	} else {
+		ext, ok := mgr.Extractor(slug)
+		if !ok {
+			return models.Download{}, downloader.ErrUnsupportedPlatform
+		}
+		if !ext.Matches(parsedURL.String()) {
+			return models.Download{}, downloader.ErrInvalidURL
+		}
+	}
+
+	platform, err := model.Query[models.Platform]().WhereEq("slug", slug).First(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return models.Download{}, downloader.ErrUnsupportedPlatform
+	}
+	if err != nil {
+		return models.Download{}, err
+	}
+	if !platform.Enabled {
+		return models.Download{}, ErrPlatformDisabled
+	}
+
+	quality := params.Quality
+	if quality == "" {
+		quality = platform.MaxQuality
+	}
+	requestedVia := params.RequestedVia
+	if requestedVia == "" {
+		requestedVia = models.SourceWeb
+	}
+
+	var download models.Download
+	err = db.Transaction(ctx, func(tx context.Context) error {
+		if params.TelegramUserID != nil {
+			tgUser, err := model.Query[models.TelegramUser]().
+				WhereEq("id", *params.TelegramUserID).
+				LockForUpdate().
+				First(tx)
+			if err != nil {
+				return err
+			}
+
+			since := date.Now(tx).Add(-24 * time.Hour)
+			used, err := db.Table("downloads").
+				WhereEq("telegram_user_id", tgUser.ID).
+				Where("created_at", ">=", since).
+				Count(tx)
+			if err != nil {
+				return err
+			}
+			if int(used) >= tgUser.DailyQuota {
+				return ErrQuotaExceeded
+			}
+		}
+
+		download = models.Download{
+			UserID:         params.UserID,
+			TelegramUserID: params.TelegramUserID,
+			TelegramChatID: params.TelegramChatID,
+			PlatformSlug:   platform.Slug,
+			SourceURL:      parsedURL.String(),
+			Status:         models.StatusQueued,
+			RequestedVia:   requestedVia,
+			Quality:        quality,
+			Metadata:       db.JSON[map[string]any]{V: map[string]any{}},
+		}
+
+		return model.Create(tx, &download)
+	})
+	if err != nil {
+		return models.Download{}, err
+	}
+
+	return download, nil
+}
+
+func DispatchDownload(ctx context.Context, downloadID int64) error {
+	_, err := queue.Dispatch(ctx, jobs.ProcessDownload{DownloadID: downloadID})
+	return err
+}
+
+func RetryDownload(ctx context.Context, download *models.Download) error {
+	if download.Status != models.StatusFailed {
+		return ErrNotRetryable
+	}
+
+	download.Status = models.StatusQueued
+	download.ErrorMessage = nil
+	download.StartedAt = nil
+	download.CompletedAt = nil
+
+	if err := model.Save(ctx, download); err != nil {
+		return err
+	}
+
+	return DispatchDownload(ctx, download.ID)
+}
+
+func DeleteDownload(ctx context.Context, download *models.Download) error {
+	if download.FilePath != nil && *download.FilePath != "" {
+		if err := os.Remove(*download.FilePath); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+
+	now := date.Now(ctx)
+	download.DeletedAt = &now
+	download.FilePath = nil
+
+	return model.Save(ctx, download)
+}
