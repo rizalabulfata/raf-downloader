@@ -55,3 +55,20 @@ func TestFindJobOutputsPrefersMergedVideoOverAudioAndThumb(t *testing.T) {
 		t.Errorf("expected clip.info.json, got %s", filepath.Base(infoPath))
 	}
 }
+
+func TestExpandHomePath(t *testing.T) {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		t.Skip("no home dir available")
+	}
+
+	got := expandHomePath("~/.local/bin/ffmpeg")
+	want := filepath.Join(home, ".local/bin/ffmpeg")
+	if got != want {
+		t.Errorf("expandHomePath = %q, want %q", got, want)
+	}
+
+	if abs := expandHomePath("/usr/bin/ffmpeg"); abs != "/usr/bin/ffmpeg" {
+		t.Errorf("expected absolute path unchanged, got %q", abs)
+	}
+}

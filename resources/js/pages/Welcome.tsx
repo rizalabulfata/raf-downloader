@@ -6,6 +6,7 @@ import MemberHeader from '@/components/MemberHeader';
 import ThemeSwitch from '@/components/ThemeSwitch';
 import VideoFrame from '@/components/VideoFrame';
 import { formatDateTime } from '@/components/format';
+import { useDownloadPolling } from '@/components/useDownloadPolling';
 import type { Download, MemberQuota, MemberUISettings, Platform } from '@/types';
 
 interface WelcomeProps {
@@ -68,17 +69,14 @@ export default function Welcome({
     const [submitting, setSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [pasteHint, setPasteHint] = useState<string | null>(null);
-    const [downloads, setDownloads] = useState<Download[]>(recentDownloads);
-    const [announcement, setAnnouncement] = useState('');
+    const { downloads, announcement, announce } = useDownloadPolling(recentDownloads, !guest);
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [confirmingBulk, setConfirmingBulk] = useState(false);
     const [bulkDeleting, setBulkDeleting] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const lastSubmittedRef = useRef<string>('');
-    const prevStatusesRef = useRef<Record<number, string>>({});
 
     useEffect(() => {
-        setDownloads(recentDownloads);
         setSelectedIds((prev) => prev.filter((id) => recentDownloads.some((d) => d.id === id)));
     }, [recentDownloads]);
 
@@ -90,82 +88,6 @@ export default function Welcome({
             inputRef.current?.focus();
         }
     }, [guest]);
-
-    useEffect(() => {
-        for (const dl of downloads) {
-            const prev = prevStatusesRef.current[dl.id];
-            if (prev && prev !== dl.status) {
-                if (dl.status === 'completed') {
-                    setAnnouncement(`Download ready: ${dl.title || dl.source_url}`);
-                } else if (dl.status === 'failed') {
-                    setAnnouncement(`Download failed: ${dl.error_message || dl.source_url}`);
-                }
-            }
-            prevStatusesRef.current[dl.id] = dl.status;
-        }
-    }, [downloads]);
-
-    const activeIds = downloads.filter((d) => d.status === 'queued' || d.status === 'processing').map((d) => d.id);
-
-    useEffect(() => {
-        if (guest || activeIds.length === 0) {
-            return;
-        }
-
-        let cancelled = false;
-        let ticks = 0;
-        let timer: ReturnType<typeof setTimeout>;
-
-        const poll = async () => {
-            ticks += 1;
-            try {
-                const updates = await Promise.all(
-                    activeIds.map(async (id) => {
-                        const res = await fetch(`/downloads/${id}`, {
-                            headers: { Accept: 'application/json' },
-                            credentials: 'same-origin',
-                        });
-                        if (!res.ok) {
-                            return null;
-                        }
-                        return (await res.json()) as Download;
-                    }),
-                );
-
-                if (cancelled) {
-                    return;
-                }
-
-                const byId = new Map<number, Download>();
-                for (const item of updates) {
-                    if (item) {
-                        byId.set(item.id, item);
-                    }
-                }
-                if (byId.size > 0) {
-                    setDownloads((prev) => prev.map((d) => byId.get(d.id) ?? d));
-                }
-            } catch {
-                // ignore transient network errors during polling
-            }
-
-            if (!cancelled) {
-                const delay = ticks >= 15 ? 3000 : 1500;
-                timer = setTimeout(() => {
-                    void poll();
-                }, delay);
-            }
-        };
-
-        timer = setTimeout(() => {
-            void poll();
-        }, 1500);
-
-        return () => {
-            cancelled = true;
-            clearTimeout(timer);
-        };
-    }, [guest, activeIds.join(',')]);
 
     if (guest) {
         return (
@@ -226,7 +148,7 @@ export default function Welcome({
                 preserveScroll: true,
                 onSuccess: () => {
                     setUrlInput('');
-                    setAnnouncement('Download queued.');
+                    announce('Download queued.');
                 },
                 onError: (errors) => {
                     setErrorMessage(errors.source_url || 'Could not queue this link.');
@@ -365,6 +287,21 @@ export default function Welcome({
                                 </button>
                             </div>
                         </form>
+
+                        {submitting && (
+                            <div className="mt-3 space-y-1.5" role="status" aria-live="polite">
+                                <div className="flex items-center gap-2 text-[13px] font-medium text-ink">
+                                    <span
+                                        className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-safelight"
+                                        aria-hidden="true"
+                                    />
+                                    <span>Queueing download...</span>
+                                </div>
+                                <div className="h-1.5 w-full overflow-hidden rounded-[2px] bg-border">
+                                    <div className="safelight-bar brand-progress h-full w-1/3" />
+                                </div>
+                            </div>
+                        )}
 
                         {errorMessage && <p className="mt-2 text-[13px] text-danger">{errorMessage}</p>}
                         {pasteHint && <p className="mt-2 text-[13px] text-ink-muted">{pasteHint}</p>}

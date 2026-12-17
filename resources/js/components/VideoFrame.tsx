@@ -46,10 +46,29 @@ export default function VideoFrame({
 
     const expired = isDownloadExpired(download);
     const isActive = download.status === 'queued' || download.status === 'processing';
-    const isFailed = download.status === 'failed';
-    const isCompleted = download.status === 'completed' && !expired;
-    const hasThumbnail = Boolean(download.thumbnail_path) && !thumbErrored;
-    const progress = Math.max(0, Math.min(100, download.progress ?? 0));
+    const busy = retrying || localRetrying;
+    const showProgress = isActive || busy;
+    const isFailed = !busy && download.status === 'failed';
+    const isCompleted = !busy && download.status === 'completed' && !expired;
+    const hasThumbnail = !showProgress && Boolean(download.thumbnail_path) && !thumbErrored;
+    const progress = busy ? 0 : Math.max(0, Math.min(100, download.progress ?? 0));
+
+    let stageTitle = 'Processing...';
+    let stageDetail = download.source_url;
+    if (busy) {
+        stageTitle = 'Re-queueing...';
+        stageDetail = 'Sending back to download queue';
+    } else if (download.status === 'queued') {
+        stageTitle = 'Queued';
+        stageDetail = 'Waiting for worker...';
+    } else if (progress >= 95) {
+        stageTitle = 'Merging audio & video...';
+    } else if (progress > 0) {
+        stageTitle = 'Downloading...';
+    } else {
+        stageTitle = 'Fetching video...';
+        stageDetail = 'Reading media streams';
+    }
 
     const handleRetry = () => {
         if (onRetry) {
@@ -85,8 +104,6 @@ export default function VideoFrame({
         }
         performDelete();
     };
-
-    const busy = retrying || localRetrying;
 
     return (
         <article className="flex flex-col">
@@ -126,7 +143,7 @@ export default function VideoFrame({
                             {platformLabel(download.platform_slug)}
                         </span>
 
-                        {isActive && (
+                        {showProgress && (
                             <div className="flex flex-col items-center justify-center gap-2 py-2 text-center">
                                 <svg
                                     viewBox="0 0 40 40"
@@ -140,7 +157,7 @@ export default function VideoFrame({
                                     <circle cx="29.5" cy="25.5" r="2.2" fill="currentColor" />
                                     <circle cx="10.5" cy="25.5" r="2.2" fill="currentColor" />
                                 </svg>
-                                {download.status === 'processing' && progress > 0 && (
+                                {!busy && download.status === 'processing' && progress > 0 && (
                                     <span className="text-[18px] font-semibold tracking-tight text-ink tabular-nums sm:text-[22px]">
                                         {progress}%
                                     </span>
@@ -149,20 +166,16 @@ export default function VideoFrame({
                         )}
 
                         <div className="space-y-1">
-                            {isActive && (
+                            {showProgress && (
                                 <>
-                                    <p className="text-[13px] font-medium text-ink sm:text-[14px]">
-                                        {download.status === 'queued'
-                                            ? 'Queued'
-                                            : progress >= 95
-                                              ? 'Merging audio & video...'
-                                              : progress > 0
-                                                ? 'Downloading...'
-                                                : 'Processing...'}
+                                    <p className="flex items-center gap-1.5 text-[13px] font-medium text-ink sm:text-[14px]">
+                                        <span
+                                            className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-safelight"
+                                            aria-hidden="true"
+                                        />
+                                        <span>{stageTitle}</span>
                                     </p>
-                                    <p className="truncate text-[12px] text-ink-muted sm:text-[13px]">
-                                        {download.source_url}
-                                    </p>
+                                    <p className="truncate text-[12px] text-ink-muted sm:text-[13px]">{stageDetail}</p>
                                 </>
                             )}
                             {isFailed && (
@@ -175,7 +188,7 @@ export default function VideoFrame({
                                     </p>
                                 </>
                             )}
-                            {expired && (
+                            {!busy && expired && (
                                 <>
                                     <p className="text-[13px] font-medium text-ink sm:text-[14px]">File removed</p>
                                     <p className="text-[12px] text-ink-muted sm:text-[13px]">Retention window ended.</p>
@@ -190,14 +203,14 @@ export default function VideoFrame({
                     </div>
                 )}
 
-                {isActive && (
+                {showProgress && (
                     <div
                         className="absolute inset-x-0 bottom-0 h-1.5 overflow-hidden bg-border"
                         role="progressbar"
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={progress > 0 ? progress : undefined}
-                        aria-label={download.status === 'queued' ? 'Queued' : `Downloading ${progress}%`}
+                        aria-label={stageTitle}
                     >
                         {progress > 0 ? (
                             <div
@@ -256,14 +269,14 @@ export default function VideoFrame({
                     </button>
                 )}
 
-                {expired && (
+                {!busy && expired && (
                     <button
                         type="button"
                         onClick={handleRetry}
                         disabled={busy}
                         className="retro-btn mt-1 inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-border bg-surface px-3 py-2 text-[13px] font-medium text-ink hover:bg-surface-subtle disabled:opacity-60 sm:text-[14px]"
                     >
-                        {busy ? 'Queueing...' : 'Download again'}
+                        Download again
                     </button>
                 )}
 

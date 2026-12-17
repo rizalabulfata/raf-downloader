@@ -115,7 +115,7 @@ func (m *Manager) CheckBinaries(ctx context.Context) BinaryHealth {
 
 	var health BinaryHealth
 
-	ytdlpBin := m.cfg.YTDLPPath
+	ytdlpBin := expandHomePath(m.cfg.YTDLPPath)
 	if ytdlpBin == "" {
 		ytdlpBin = "yt-dlp"
 	}
@@ -124,7 +124,7 @@ func (m *Manager) CheckBinaries(ctx context.Context) BinaryHealth {
 		health.YTDLPVersion = version
 	}
 
-	ffmpegBin := m.cfg.FFMPEGPath
+	ffmpegBin := expandHomePath(m.cfg.FFMPEGPath)
 	if ffmpegBin == "" {
 		ffmpegBin = "ffmpeg"
 	}

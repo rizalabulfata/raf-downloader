@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import MemberHeader from '@/components/MemberHeader';
 import VideoFrame from '@/components/VideoFrame';
+import { useDownloadPolling } from '@/components/useDownloadPolling';
 import type { Download, MemberUISettings, Paginated } from '@/types';
 
 interface MemberDownloadsIndexProps {
@@ -14,6 +15,7 @@ export default function MemberDownloadsIndex({
     downloads,
     uiSettings = { confirm_before_delete: true, allow_member_delete: true, auto_download_on_paste: true },
 }: MemberDownloadsIndexProps) {
+    const { downloads: liveDownloads, announcement } = useDownloadPolling(downloads.data, true);
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [confirmingBulk, setConfirmingBulk] = useState(false);
     const [bulkDeleting, setBulkDeleting] = useState(false);
@@ -57,6 +59,9 @@ export default function MemberDownloadsIndex({
                 <MemberHeader />
 
                 <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:py-10">
+                    <div className="sr-only" aria-live="polite">
+                        {announcement}
+                    </div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h1 className="font-display text-[24px] leading-tight font-semibold tracking-[-0.025em] text-ink sm:text-[26px]">
                             History
@@ -141,7 +146,7 @@ export default function MemberDownloadsIndex({
                         <p className="mt-6 text-[15px] text-ink-muted">Videos you download appear here.</p>
                     ) : (
                         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-                            {downloads.data.map((dl) => (
+                            {liveDownloads.map((dl) => (
                                 <VideoFrame
                                     key={dl.id}
                                     download={dl}

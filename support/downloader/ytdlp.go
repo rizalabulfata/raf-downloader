@@ -27,8 +27,23 @@ type ytdlpInfo struct {
 
 var fragmentSuffixRe = regexp.MustCompile(`\.f[0-9a-zA-Z_-]+\.[^.]+$`)
 
+func expandHomePath(p string) string {
+	trimmed := strings.TrimSpace(p)
+	if trimmed == "~" || strings.HasPrefix(trimmed, "~/") {
+		home, err := os.UserHomeDir()
+		if err == nil && home != "" {
+			if trimmed == "~" {
+				return home
+			}
+			return filepath.Join(home, trimmed[2:])
+		}
+	}
+
+	return trimmed
+}
+
 func resolveFFMPEGPath(configured string) (string, error) {
-	bin := strings.TrimSpace(configured)
+	bin := expandHomePath(configured)
 	if bin == "" {
 		bin = "ffmpeg"
 	}
@@ -60,7 +75,7 @@ func runYTDLP(ctx context.Context, cfg Config, req Request, format string, extra
 		return Result{}, fmt.Errorf("create download directory: %w", err)
 	}
 
-	ytdlpBin := cfg.YTDLPPath
+	ytdlpBin := expandHomePath(cfg.YTDLPPath)
 	if ytdlpBin == "" {
 		ytdlpBin = "yt-dlp"
 	}
@@ -88,7 +103,7 @@ func runYTDLP(ctx context.Context, cfg Config, req Request, format string, extra
 		args = append(args, "--proxy", cfg.ProxyURL)
 	}
 	if cfg.CookiesPath != "" {
-		args = append(args, "--cookies", cfg.CookiesPath)
+		args = append(args, "--cookies", expandHomePath(cfg.CookiesPath))
 	}
 
 	args = append(args, extraArgs...)
