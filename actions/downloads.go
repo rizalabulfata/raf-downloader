@@ -217,6 +217,7 @@ func RetryDownload(ctx context.Context, download *models.Download) error {
 	}
 
 	download.Status = models.StatusQueued
+	download.Progress = 0
 	download.ErrorMessage = nil
 	download.StartedAt = nil
 	download.CompletedAt = nil

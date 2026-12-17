@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"time"
 )
 
@@ -30,9 +31,12 @@ type Client interface {
 }
 
 type HTTPClient struct {
-	token      string
-	baseURL    string
-	httpClient *http.Client
+	token           string
+	baseURL         string
+	httpClient      *http.Client
+	webhookMu       sync.Mutex
+	cachedWebhook   WebhookInfo
+	webhookCachedAt time.Time
 }
 
 func NewHTTPClient(token string) *HTTPClient {
@@ -139,12 +143,34 @@ func (c *HTTPClient) SetWebhook(ctx context.Context, webhookURL, secretToken str
 		payload["secret_token"] = secretToken
 	}
 
-	return c.postJSON(ctx, "setWebhook", payload, nil)
+	err := c.postJSON(ctx, "setWebhook", payload, nil)
+	if err == nil {
+		c.webhookMu.Lock()
+		c.webhookCachedAt = time.Time{}
+		c.webhookMu.Unlock()
+	}
+
+	return err
 }
 
 func (c *HTTPClient) GetWebhookInfo(ctx context.Context) (WebhookInfo, error) {
+	c.webhookMu.Lock()
+	if !c.webhookCachedAt.IsZero() && time.Since(c.webhookCachedAt) < 30*time.Second {
+		cached := c.cachedWebhook
+		c.webhookMu.Unlock()
+		return cached, nil
+	}
+	c.webhookMu.Unlock()
+
 	var info WebhookInfo
 	err := c.postJSON(ctx, "getWebhookInfo", map[string]any{}, &info)
+	if err == nil {
+		c.webhookMu.Lock()
+		c.cachedWebhook = info
+		c.webhookCachedAt = time.Now()
+		c.webhookMu.Unlock()
+	}
+
 	return info, err
 }
 

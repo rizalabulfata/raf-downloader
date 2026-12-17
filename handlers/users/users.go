@@ -69,15 +69,31 @@ func Index(r *web.Request) *web.Response {
 	since := date.Now(r).Add(-24 * time.Hour)
 	items := users.Items()
 	counts := make(map[int64]int64, len(items))
-	for _, u := range items {
-		used, err := db.Table("downloads").
-			WhereEq("user_id", u.ID).
-			Where("created_at", ">=", since).
-			Count(r)
+	if len(items) > 0 {
+		type userDownloadCount struct {
+			UserID int64 `db:"user_id"`
+			Total  int64 `db:"total"`
+		}
+
+		placeholders := make([]string, len(items))
+		args := make([]any, 0, len(items)+1)
+		args = append(args, since)
+		for i, u := range items {
+			placeholders[i] = "?"
+			args = append(args, u.ID)
+		}
+
+		query := "SELECT user_id, COUNT(*) AS total FROM downloads WHERE created_at >= ? AND user_id IN (" +
+			strings.Join(placeholders, ",") +
+			") GROUP BY user_id"
+
+		rows, err := db.Select[userDownloadCount](r, query, args...)
 		if err != nil {
 			return web.Fail(err)
 		}
-		counts[u.ID] = int64(used)
+		for _, row := range rows {
+			counts[row.UserID] = row.Total
+		}
 	}
 
 	mapped := users.Map(func(u models.User) UserRow {
@@ -93,8 +109,14 @@ func Index(r *web.Request) *web.Response {
 		}
 	})
 
+	defaultQuota, err := models.GetIntSetting(r, models.SettingDefaultMemberQuota, 20)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Users/Index", inertia.Props{
-		"users": mapped,
+		"users":        mapped,
+		"defaultQuota": defaultQuota,
 	})
 }
 

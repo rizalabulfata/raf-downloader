@@ -10,11 +10,12 @@ export default function MemberHeader() {
 
     return (
         <header className="border-b-2 border-border bg-surface">
-            <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
-                <div className="flex items-center gap-6">
+            <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
+                <div className="flex min-w-0 items-center gap-3 sm:gap-6">
                     <Link
                         href="/"
-                        className="inline-flex items-center gap-2 font-display text-[19px] font-bold tracking-[-0.025em] text-ink"
+                        prefetch
+                        className="inline-flex shrink-0 items-center gap-2 font-display text-[17px] font-bold tracking-[-0.025em] text-ink sm:text-[19px]"
                     >
                         <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
                         <span>si-downloader</span>
@@ -24,6 +25,7 @@ export default function MemberHeader() {
                         <nav aria-label="Primary" className="flex items-center gap-4 text-[14px]">
                             <Link
                                 href="/downloads"
+                                prefetch
                                 className={`transition-colors duration-150 ${
                                     path === '/downloads' ? 'font-medium text-ink' : 'text-ink-muted hover:text-ink'
                                 }`}
@@ -33,6 +35,7 @@ export default function MemberHeader() {
                             {user.is_admin && (
                                 <Link
                                     href="/admin"
+                                    prefetch
                                     className="text-ink-muted transition-colors duration-150 hover:text-ink"
                                 >
                                     Admin
@@ -42,7 +45,7 @@ export default function MemberHeader() {
                     )}
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                     <div className="hidden sm:block">
                         <ThemeSwitch />
                     </div>

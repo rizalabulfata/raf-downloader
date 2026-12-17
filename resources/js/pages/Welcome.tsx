@@ -5,13 +5,14 @@ import MemberHeader from '@/components/MemberHeader';
 import ThemeSwitch from '@/components/ThemeSwitch';
 import VideoFrame from '@/components/VideoFrame';
 import { formatDateTime } from '@/components/format';
-import type { Download, MemberQuota, Platform } from '@/types';
+import type { Download, MemberQuota, MemberUISettings, Platform } from '@/types';
 
 interface WelcomeProps {
     guest?: boolean;
     platforms?: Platform[];
     recentDownloads?: Download[];
     quota?: MemberQuota;
+    uiSettings?: MemberUISettings;
 }
 
 const SUPPORTED_HOSTS = [
@@ -55,19 +56,29 @@ function isSupportedLink(rawURL: string): boolean {
     }
 }
 
-export default function Welcome({ guest = true, platforms = [], recentDownloads = [], quota }: WelcomeProps) {
+export default function Welcome({
+    guest = true,
+    platforms = [],
+    recentDownloads = [],
+    quota,
+    uiSettings = { confirm_before_delete: true, allow_member_delete: true, auto_download_on_paste: true },
+}: WelcomeProps) {
     const [urlInput, setUrlInput] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [pasteHint, setPasteHint] = useState<string | null>(null);
     const [downloads, setDownloads] = useState<Download[]>(recentDownloads);
     const [announcement, setAnnouncement] = useState('');
+    const [selectedIds, setSelectedIds] = useState<number[]>([]);
+    const [confirmingBulk, setConfirmingBulk] = useState(false);
+    const [bulkDeleting, setBulkDeleting] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const lastSubmittedRef = useRef<string>('');
     const prevStatusesRef = useRef<Record<number, string>>({});
 
     useEffect(() => {
         setDownloads(recentDownloads);
+        setSelectedIds((prev) => prev.filter((id) => recentDownloads.some((d) => d.id === id)));
     }, [recentDownloads]);
 
     useEffect(() => {
@@ -138,7 +149,7 @@ export default function Welcome({ guest = true, platforms = [], recentDownloads 
             }
 
             if (!cancelled) {
-                const delay = ticks >= 5 ? 5000 : 2000;
+                const delay = ticks >= 15 ? 3000 : 1500;
                 timer = setTimeout(() => {
                     void poll();
                 }, delay);
@@ -147,7 +158,7 @@ export default function Welcome({ guest = true, platforms = [], recentDownloads 
 
         timer = setTimeout(() => {
             void poll();
-        }, 2000);
+        }, 1500);
 
         return () => {
             cancelled = true;
@@ -178,6 +189,7 @@ export default function Welcome({ guest = true, platforms = [], recentDownloads 
                             <p className="mt-2 text-[15px] text-ink-muted">Private media shelf for invited members.</p>
                             <Link
                                 href="/login"
+                                prefetch
                                 className="retro-btn mt-5 inline-flex w-full items-center justify-center rounded-[4px] border border-accent bg-accent px-4 py-2.5 text-[14px] font-medium text-on-accent hover:bg-accent-hover"
                             >
                                 Sign in
@@ -239,7 +251,9 @@ export default function Welcome({ guest = true, platforms = [], recentDownloads 
         if (extracted && isSupportedLink(extracted)) {
             e.preventDefault();
             setUrlInput(extracted);
-            submitLink(extracted);
+            if (uiSettings.auto_download_on_paste) {
+                submitLink(extracted);
+            }
         }
     };
 
@@ -259,7 +273,7 @@ export default function Welcome({ guest = true, platforms = [], recentDownloads 
                 return;
             }
             setUrlInput(extracted);
-            if (isSupportedLink(extracted)) {
+            if (uiSettings.auto_download_on_paste && isSupportedLink(extracted)) {
                 submitLink(extracted);
             } else {
                 inputRef.current?.focus();
@@ -268,6 +282,34 @@ export default function Welcome({ guest = true, platforms = [], recentDownloads 
             inputRef.current?.focus();
             setPasteHint('Clipboard permission denied. Paste directly into the box.');
         }
+    };
+
+    const toggleSelect = (id: number) => {
+        setConfirmingBulk(false);
+        setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+    };
+
+    const handleBulkDelete = () => {
+        if (selectedIds.length === 0) {
+            return;
+        }
+        if (uiSettings.confirm_before_delete && !confirmingBulk) {
+            setConfirmingBulk(true);
+            return;
+        }
+        setBulkDeleting(true);
+        router.post(
+            '/downloads/bulk-delete',
+            { ids: selectedIds },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setSelectedIds([]);
+                    setConfirmingBulk(false);
+                },
+                onFinish: () => setBulkDeleting(false),
+            },
+        );
     };
 
     const platformNames = platforms.map((p) => p.name).join(', ');
@@ -283,12 +325,12 @@ export default function Welcome({ guest = true, platforms = [], recentDownloads 
                         {announcement}
                     </div>
 
-                    <section className="retro-panel rounded-[6px] p-5 sm:p-6">
-                        <h1 className="font-display text-[26px] leading-tight font-semibold tracking-[-0.025em] text-ink">
+                    <section className="retro-panel rounded-[6px] p-4 sm:p-6">
+                        <h1 className="font-display text-[22px] leading-tight font-semibold tracking-[-0.025em] text-ink sm:text-[26px]">
                             Paste a video link
                         </h1>
 
-                        <form onSubmit={handleFormSubmit} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+                        <form onSubmit={handleFormSubmit} className="mt-3.5 flex flex-col gap-2.5 sm:mt-4 sm:flex-row">
                             <input
                                 ref={inputRef}
                                 type="text"
@@ -303,7 +345,7 @@ export default function Welcome({ guest = true, platforms = [], recentDownloads 
                                 onPaste={handlePasteInput}
                                 placeholder="https://www.tiktok.com/... or https://x.com/..."
                                 aria-label="Video URL"
-                                className="w-full flex-1 rounded-[4px] border border-border bg-surface px-3.5 py-2.5 text-[15px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none disabled:bg-surface-subtle disabled:opacity-60"
+                                className="w-full flex-1 rounded-[4px] border border-border bg-surface px-3.5 py-2.5 text-[16px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none disabled:bg-surface-subtle disabled:opacity-60 sm:text-[15px]"
                             />
                             <div className="flex gap-2">
                                 <button
@@ -312,14 +354,14 @@ export default function Welcome({ guest = true, platforms = [], recentDownloads 
                                     onClick={() => {
                                         void handlePasteButton();
                                     }}
-                                    className="flex-1 rounded-[4px] border border-border bg-surface px-4 py-2.5 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50 sm:flex-none"
+                                    className="min-h-[44px] flex-1 rounded-[4px] border border-border bg-surface px-4 py-2.5 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50 sm:min-h-0 sm:flex-none"
                                 >
                                     Paste
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={limitReached || submitting || !urlInput.trim()}
-                                    className="retro-btn flex-1 rounded-[4px] border border-accent bg-accent px-5 py-2.5 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60 sm:flex-none"
+                                    className="retro-btn min-h-[44px] flex-1 rounded-[4px] border border-accent bg-accent px-5 py-2.5 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60 sm:min-h-0 sm:flex-none"
                                 >
                                     {submitting ? 'Downloading...' : 'Download'}
                                 </button>
@@ -344,26 +386,102 @@ export default function Welcome({ guest = true, platforms = [], recentDownloads 
                     </section>
 
                     <section className="mt-8">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                             <h2 className="font-display text-[18px] font-semibold tracking-[-0.015em] text-ink">
                                 Your recent videos
                             </h2>
-                            {downloads.length > 0 && (
-                                <Link
-                                    href="/downloads"
-                                    className="text-[14px] font-medium text-accent transition-colors duration-150 hover:text-accent-hover"
-                                >
-                                    History
-                                </Link>
-                            )}
+                            <div className="flex items-center gap-4">
+                                {uiSettings.allow_member_delete && downloads.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setConfirmingBulk(false);
+                                            setSelectedIds(
+                                                selectedIds.length === downloads.length
+                                                    ? []
+                                                    : downloads.map((d) => d.id),
+                                            );
+                                        }}
+                                        className="text-[13px] font-medium text-ink-muted transition-colors duration-150 hover:text-ink"
+                                    >
+                                        {selectedIds.length === downloads.length ? 'Clear selection' : 'Select all'}
+                                    </button>
+                                )}
+                                {downloads.length > 0 && (
+                                    <Link
+                                        href="/downloads"
+                                        prefetch
+                                        className="text-[14px] font-medium text-accent transition-colors duration-150 hover:text-accent-hover"
+                                    >
+                                        History
+                                    </Link>
+                                )}
+                            </div>
                         </div>
+
+                        {uiSettings.allow_member_delete && selectedIds.length > 0 && (
+                            <div className="retro-panel mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[4px] px-3.5 py-2.5">
+                                <span className="text-[13px] font-medium text-ink tabular-nums">
+                                    {selectedIds.length} selected
+                                </span>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSelectedIds([]);
+                                            setConfirmingBulk(false);
+                                        }}
+                                        className="rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-ink-muted hover:text-ink"
+                                    >
+                                        Clear
+                                    </button>
+                                    {confirmingBulk ? (
+                                        <>
+                                            <button
+                                                type="button"
+                                                disabled={bulkDeleting}
+                                                onClick={handleBulkDelete}
+                                                className="rounded-[4px] border border-danger bg-danger px-3 py-1.5 text-[13px] font-medium text-on-accent hover:opacity-90 disabled:opacity-60"
+                                            >
+                                                {bulkDeleting ? 'Deleting...' : 'Confirm delete'}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={bulkDeleting}
+                                                onClick={() => setConfirmingBulk(false)}
+                                                className="rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-ink"
+                                            >
+                                                Cancel
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            disabled={bulkDeleting}
+                                            onClick={handleBulkDelete}
+                                            className="rounded-[4px] border border-danger bg-surface px-3 py-1.5 text-[13px] font-medium text-danger hover:bg-surface-subtle disabled:opacity-60"
+                                        >
+                                            Delete selected
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        )}
 
                         {downloads.length === 0 ? (
                             <p className="mt-4 text-[15px] text-ink-muted">Videos you download appear here.</p>
                         ) : (
-                            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
                                 {downloads.map((dl) => (
-                                    <VideoFrame key={dl.id} download={dl} />
+                                    <VideoFrame
+                                        key={dl.id}
+                                        download={dl}
+                                        selectable={uiSettings.allow_member_delete}
+                                        selected={selectedIds.includes(dl.id)}
+                                        onToggleSelect={toggleSelect}
+                                        canDelete={uiSettings.allow_member_delete}
+                                        confirmDelete={uiSettings.confirm_before_delete}
+                                    />
                                 ))}
                             </div>
                         )}

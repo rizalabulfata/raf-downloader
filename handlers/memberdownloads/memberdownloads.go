@@ -47,7 +47,8 @@ func Index(r *web.Request) *web.Response {
 	downloads.WithQueryString()
 
 	return inertia.Render("Downloads/Index", inertia.Props{
-		"downloads": downloads,
+		"downloads":  downloads,
+		"uiSettings": models.GetMemberUISettings(r),
 	})
 }
 
@@ -128,6 +129,42 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	return web.JSON(download)
+}
+
+func Destroy(r *web.Request) *web.Response {
+	allowDelete, err := models.GetBoolSetting(r, models.SettingAllowMemberDelete, true)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if !allowDelete {
+		return web.Abort(http.StatusForbidden)
+	}
+
+	user := models.CurrentUser(r)
+	id, err := r.PathInt("download")
+	if err != nil {
+		return web.Abort(http.StatusNotFound)
+	}
+
+	download, err := model.Query[models.Download]().
+		WhereEq("id", id).
+		WhereEq("user_id", user.ID).
+		WhereNull("deleted_at").
+		First(r)
+	if errors.Is(err, sql.ErrNoRows) {
+		return web.Abort(http.StatusNotFound)
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := actions.DeleteDownload(r, &download); err != nil {
+		return web.Fail(err)
+	}
+
+	inertia.Flash(r, "success", "Video deleted.")
+
+	return web.Back()
 }
 
 func extractFirstURL(raw string) string {

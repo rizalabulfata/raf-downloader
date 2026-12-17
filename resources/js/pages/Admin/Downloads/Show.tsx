@@ -74,56 +74,74 @@ export default function DownloadShow({ download }: DownloadShowProps) {
                 </div>
             </div>
 
-            <section className="retro-panel mt-6 rounded-[6px]">
-                <dl className="divide-y divide-border text-[15px]">
-                    <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
-                        <dt className="text-[14px] font-medium text-ink-muted">Status</dt>
-                        <dd className="sm:col-span-2">
-                            <StatusPill status={download.status} />
-                        </dd>
+            <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[200px_1fr]">
+                <div className="mx-auto w-44 overflow-hidden rounded-[4px] border border-border bg-surface-subtle shadow-[3px_3px_0_var(--shadow-ink)] lg:mx-0 lg:w-full">
+                    <div className="aspect-[9/16]">
+                        {download.thumbnail_path ? (
+                            <img
+                                src={`/downloads/${download.id}/thumbnail`}
+                                alt={download.title || `Download #${download.id}`}
+                                className="h-full w-full object-cover"
+                            />
+                        ) : (
+                            <div className="flex h-full w-full items-center justify-center p-4 text-center text-[13px] text-ink-muted">
+                                No thumbnail
+                            </div>
+                        )}
                     </div>
-                    <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
-                        <dt className="text-[14px] font-medium text-ink-muted">Platform</dt>
-                        <dd className="sm:col-span-2">{platformLabel(download.platform_slug)}</dd>
-                    </div>
-                    <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
-                        <dt className="text-[14px] font-medium text-ink-muted">Source URL</dt>
-                        <dd className="break-all sm:col-span-2">
-                            <code className="text-[13px] text-ink">{download.source_url}</code>
-                        </dd>
-                    </div>
-                    <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
-                        <dt className="text-[14px] font-medium text-ink-muted">Author</dt>
-                        <dd className="sm:col-span-2">{download.author_handle || '-'}</dd>
-                    </div>
-                    <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
-                        <dt className="text-[14px] font-medium text-ink-muted">Duration and size</dt>
-                        <dd className="tabular-nums sm:col-span-2">
-                            {formatDuration(download.duration_seconds)} / {formatBytes(download.file_size_bytes)}
-                            {download.mime_type ? ` (${download.mime_type})` : ''}
-                        </dd>
-                    </div>
-                    <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
-                        <dt className="text-[14px] font-medium text-ink-muted">Requested via</dt>
-                        <dd className="sm:col-span-2">{download.requested_via}</dd>
-                    </div>
-                    <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
-                        <dt className="text-[14px] font-medium text-ink-muted">Timestamps</dt>
-                        <dd className="text-[13px] text-ink-muted tabular-nums sm:col-span-2">
-                            Created {formatDateTime(download.created_at)} | Completed{' '}
-                            {formatDateTime(download.completed_at)} | Expires {formatDateTime(download.expires_at)}
-                        </dd>
-                    </div>
-                    {download.error_message && (
+                </div>
+
+                <section className="retro-panel rounded-[6px]">
+                    <dl className="divide-y divide-border text-[15px]">
                         <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
-                            <dt className="text-[14px] font-medium text-status-failed">Error</dt>
-                            <dd className="text-[14px] whitespace-pre-wrap text-status-failed sm:col-span-2">
-                                {download.error_message}
+                            <dt className="text-[14px] font-medium text-ink-muted">Status</dt>
+                            <dd className="sm:col-span-2">
+                                <StatusPill status={download.status} />
                             </dd>
                         </div>
-                    )}
-                </dl>
-            </section>
+                        <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
+                            <dt className="text-[14px] font-medium text-ink-muted">Platform</dt>
+                            <dd className="sm:col-span-2">{platformLabel(download.platform_slug)}</dd>
+                        </div>
+                        <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
+                            <dt className="text-[14px] font-medium text-ink-muted">Source URL</dt>
+                            <dd className="break-all sm:col-span-2">
+                                <code className="text-[13px] text-ink">{download.source_url}</code>
+                            </dd>
+                        </div>
+                        <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
+                            <dt className="text-[14px] font-medium text-ink-muted">Author</dt>
+                            <dd className="sm:col-span-2">{download.author_handle || '-'}</dd>
+                        </div>
+                        <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
+                            <dt className="text-[14px] font-medium text-ink-muted">Duration and size</dt>
+                            <dd className="tabular-nums sm:col-span-2">
+                                {formatDuration(download.duration_seconds)} / {formatBytes(download.file_size_bytes)}
+                                {download.mime_type ? ` (${download.mime_type})` : ''}
+                            </dd>
+                        </div>
+                        <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
+                            <dt className="text-[14px] font-medium text-ink-muted">Requested via</dt>
+                            <dd className="sm:col-span-2">{download.requested_via}</dd>
+                        </div>
+                        <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
+                            <dt className="text-[14px] font-medium text-ink-muted">Timestamps</dt>
+                            <dd className="text-[13px] text-ink-muted tabular-nums sm:col-span-2">
+                                Created {formatDateTime(download.created_at)} | Completed{' '}
+                                {formatDateTime(download.completed_at)} | Expires {formatDateTime(download.expires_at)}
+                            </dd>
+                        </div>
+                        {download.error_message && (
+                            <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
+                                <dt className="text-[14px] font-medium text-status-failed">Error</dt>
+                                <dd className="text-[14px] whitespace-pre-wrap text-status-failed sm:col-span-2">
+                                    {download.error_message}
+                                </dd>
+                            </div>
+                        )}
+                    </dl>
+                </section>
+            </div>
         </AdminLayout>
     );
 }

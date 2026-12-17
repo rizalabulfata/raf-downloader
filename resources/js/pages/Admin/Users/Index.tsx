@@ -6,6 +6,7 @@ import type { AdminUserRow, Paginated } from '@/types';
 
 interface UsersIndexProps {
     users: Paginated<AdminUserRow>;
+    defaultQuota?: number;
 }
 
 function UserRowEditor({ user }: { user: AdminUserRow }) {
@@ -77,12 +78,82 @@ function UserRowEditor({ user }: { user: AdminUserRow }) {
     );
 }
 
-export default function UsersIndex({ users }: UsersIndexProps) {
+function MobileUserCard({ user }: { user: AdminUserRow }) {
+    const form = useForm({
+        is_active: user.is_active,
+        daily_quota: user.daily_quota,
+        is_admin: user.is_admin,
+    });
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        form.patch(`/admin/users/${user.id}`, { preserveScroll: true });
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-3 py-4">
+            <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                    <p className="truncate text-[14px] font-medium text-ink">{user.name}</p>
+                    <p className="truncate text-[13px] text-ink-muted">{user.email}</p>
+                </div>
+                <span className="shrink-0 text-[13px] text-ink-muted tabular-nums">
+                    {user.downloads_24h} / {user.daily_quota}
+                </span>
+            </div>
+            {(form.errors.is_active || form.errors.is_admin) && (
+                <p className="text-[13px] text-danger">{form.errors.is_active || form.errors.is_admin}</p>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-4">
+                    <label className="flex items-center gap-1.5 text-[14px] text-ink">
+                        <input
+                            type="checkbox"
+                            checked={form.data.is_active}
+                            onChange={(e) => form.setData('is_active', e.target.checked)}
+                            className="h-4 w-4 rounded border-border accent-accent"
+                        />
+                        <span>Active</span>
+                    </label>
+                    <label className="flex items-center gap-1.5 text-[14px] text-ink">
+                        <input
+                            type="checkbox"
+                            checked={form.data.is_admin}
+                            onChange={(e) => form.setData('is_admin', e.target.checked)}
+                            className="h-4 w-4 rounded border-border accent-accent"
+                        />
+                        <span>Admin</span>
+                    </label>
+                </div>
+                <div className="flex items-center gap-2">
+                    <input
+                        type="number"
+                        min={0}
+                        max={500}
+                        aria-label="Daily quota"
+                        value={form.data.daily_quota}
+                        onChange={(e) => form.setData('daily_quota', Number(e.target.value))}
+                        className="w-20 rounded-[4px] border border-border bg-surface px-2.5 py-1.5 text-[15px] text-ink tabular-nums focus:border-accent focus:outline-none"
+                    />
+                    <button
+                        type="submit"
+                        disabled={form.processing}
+                        className="rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
+                    >
+                        {form.processing ? 'Saving...' : 'Save'}
+                    </button>
+                </div>
+            </div>
+        </form>
+    );
+}
+
+export default function UsersIndex({ users, defaultQuota = 20 }: UsersIndexProps) {
     const createForm = useForm({
         name: '',
         email: '',
         password: '',
-        daily_quota: 20,
+        daily_quota: defaultQuota,
         is_admin: false,
     });
 
@@ -126,7 +197,7 @@ export default function UsersIndex({ users }: UsersIndexProps) {
                             required
                             value={createForm.data.name}
                             onChange={(e) => createForm.setData('name', e.target.value)}
-                            className="rounded-xl border border-border bg-surface px-3 py-2 text-[14px] text-ink focus:border-accent focus:outline-none"
+                            className="rounded-[4px] border border-border bg-surface px-3 py-2 text-[16px] text-ink focus:border-accent focus:outline-none sm:text-[14px]"
                         />
                         {createForm.errors.name && <p className="text-[13px] text-danger">{createForm.errors.name}</p>}
                     </div>
@@ -141,7 +212,7 @@ export default function UsersIndex({ users }: UsersIndexProps) {
                             required
                             value={createForm.data.email}
                             onChange={(e) => createForm.setData('email', e.target.value)}
-                            className="rounded-xl border border-border bg-surface px-3 py-2 text-[14px] text-ink focus:border-accent focus:outline-none"
+                            className="rounded-[4px] border border-border bg-surface px-3 py-2 text-[16px] text-ink focus:border-accent focus:outline-none sm:text-[14px]"
                         />
                         {createForm.errors.email && (
                             <p className="text-[13px] text-danger">{createForm.errors.email}</p>
@@ -159,7 +230,7 @@ export default function UsersIndex({ users }: UsersIndexProps) {
                             minLength={8}
                             value={createForm.data.password}
                             onChange={(e) => createForm.setData('password', e.target.value)}
-                            className="rounded-xl border border-border bg-surface px-3 py-2 text-[14px] text-ink focus:border-accent focus:outline-none"
+                            className="rounded-[4px] border border-border bg-surface px-3 py-2 text-[16px] text-ink focus:border-accent focus:outline-none sm:text-[14px]"
                         />
                         {createForm.errors.password && (
                             <p className="text-[13px] text-danger">{createForm.errors.password}</p>
@@ -177,7 +248,7 @@ export default function UsersIndex({ users }: UsersIndexProps) {
                             max={500}
                             value={createForm.data.daily_quota}
                             onChange={(e) => createForm.setData('daily_quota', Number(e.target.value))}
-                            className="rounded-xl border border-border bg-surface px-3 py-2 text-[14px] text-ink tabular-nums focus:border-accent focus:outline-none"
+                            className="rounded-[4px] border border-border bg-surface px-3 py-2 text-[16px] text-ink tabular-nums focus:border-accent focus:outline-none sm:text-[14px]"
                         />
                     </div>
 
@@ -202,7 +273,7 @@ export default function UsersIndex({ users }: UsersIndexProps) {
                 </form>
             </section>
 
-            <section className="mt-8 overflow-x-auto">
+            <section className="mt-8 hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-left">
                     <thead>
                         <tr className="border-b border-border text-[13px] font-medium text-ink-muted">
@@ -218,6 +289,12 @@ export default function UsersIndex({ users }: UsersIndexProps) {
                         ))}
                     </tbody>
                 </table>
+            </section>
+
+            <section className="mt-8 divide-y divide-border border-y border-border md:hidden">
+                {users.data.map((user) => (
+                    <MobileUserCard key={user.id} user={user} />
+                ))}
             </section>
 
             {users.last_page > 1 && (

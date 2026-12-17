@@ -8,6 +8,11 @@ interface VideoFrameProps {
     download: Download;
     onRetry?: (download: Download) => void;
     retrying?: boolean;
+    selectable?: boolean;
+    selected?: boolean;
+    onToggleSelect?: (id: number) => void;
+    canDelete?: boolean;
+    confirmDelete?: boolean;
 }
 
 function isDownloadExpired(download: Download): boolean {
@@ -23,16 +28,28 @@ function isDownloadExpired(download: Download): boolean {
     return false;
 }
 
-export default function VideoFrame({ download, onRetry, retrying = false }: VideoFrameProps) {
+export default function VideoFrame({
+    download,
+    onRetry,
+    retrying = false,
+    selectable = false,
+    selected = false,
+    onToggleSelect,
+    canDelete = false,
+    confirmDelete = true,
+}: VideoFrameProps) {
     const [thumbLoaded, setThumbLoaded] = useState(false);
     const [thumbErrored, setThumbErrored] = useState(false);
     const [localRetrying, setLocalRetrying] = useState(false);
+    const [confirmingDelete, setConfirmingDelete] = useState(false);
+    const [deleting, setDeleting] = useState(false);
 
     const expired = isDownloadExpired(download);
     const isActive = download.status === 'queued' || download.status === 'processing';
     const isFailed = download.status === 'failed';
     const isCompleted = download.status === 'completed' && !expired;
     const hasThumbnail = Boolean(download.thumbnail_path) && !thumbErrored;
+    const progress = Math.max(0, Math.min(100, download.progress ?? 0));
 
     const handleRetry = () => {
         if (onRetry) {
@@ -50,11 +67,48 @@ export default function VideoFrame({ download, onRetry, retrying = false }: Vide
         );
     };
 
+    const performDelete = () => {
+        setDeleting(true);
+        router.delete(`/downloads/${download.id}`, {
+            preserveScroll: true,
+            onFinish: () => {
+                setDeleting(false);
+                setConfirmingDelete(false);
+            },
+        });
+    };
+
+    const handleDeleteClick = () => {
+        if (confirmDelete && !confirmingDelete) {
+            setConfirmingDelete(true);
+            return;
+        }
+        performDelete();
+    };
+
     const busy = retrying || localRetrying;
 
     return (
         <article className="flex flex-col">
-            <div className="relative aspect-[9/16] overflow-hidden rounded-[4px] border border-border bg-surface-subtle shadow-[3px_3px_0_var(--shadow-ink)]">
+            <div
+                className={`relative aspect-[9/16] overflow-hidden rounded-[4px] border bg-surface-subtle shadow-[3px_3px_0_var(--shadow-ink)] ${
+                    selected ? 'border-accent ring-2 ring-accent/40' : 'border-border'
+                }`}
+            >
+                {selectable && onToggleSelect && (
+                    <label
+                        className="absolute top-2 left-2 z-10 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[3px] border border-border bg-surface/95 shadow-[1px_1px_0_var(--shadow-ink)]"
+                        aria-label={`Select ${download.title || `download ${download.id}`}`}
+                    >
+                        <input
+                            type="checkbox"
+                            checked={selected}
+                            onChange={() => onToggleSelect(download.id)}
+                            className="h-4 w-4 accent-accent"
+                        />
+                    </label>
+                )}
+
                 {hasThumbnail ? (
                     <img
                         src={`/downloads/${download.id}/thumbnail`}
@@ -65,36 +119,70 @@ export default function VideoFrame({ download, onRetry, retrying = false }: Vide
                         className={`h-full w-full object-cover frame-developing ${thumbLoaded ? 'frame-developed' : ''}`}
                     />
                 ) : (
-                    <div className="flex h-full w-full flex-col justify-between p-3.5">
-                        <span className="text-[13px] font-medium text-ink-muted">
+                    <div className="flex h-full w-full flex-col justify-between p-2.5 sm:p-3.5">
+                        <span
+                            className={`text-[12px] font-medium text-ink-muted sm:text-[13px] ${selectable ? 'pl-8' : ''}`}
+                        >
                             {platformLabel(download.platform_slug)}
                         </span>
 
-                        <div className="space-y-1.5">
+                        {isActive && (
+                            <div className="flex flex-col items-center justify-center gap-2 py-2 text-center">
+                                <svg
+                                    viewBox="0 0 40 40"
+                                    className="reel-spin h-9 w-9 text-ink-muted sm:h-11 sm:w-11"
+                                    fill="none"
+                                    aria-hidden="true"
+                                >
+                                    <circle cx="20" cy="20" r="17" stroke="currentColor" strokeWidth="2" />
+                                    <circle cx="20" cy="20" r="5" stroke="currentColor" strokeWidth="2" />
+                                    <circle cx="20" cy="9" r="2.2" fill="currentColor" />
+                                    <circle cx="29.5" cy="25.5" r="2.2" fill="currentColor" />
+                                    <circle cx="10.5" cy="25.5" r="2.2" fill="currentColor" />
+                                </svg>
+                                {download.status === 'processing' && progress > 0 && (
+                                    <span className="text-[18px] font-semibold tracking-tight text-ink tabular-nums sm:text-[22px]">
+                                        {progress}%
+                                    </span>
+                                )}
+                            </div>
+                        )}
+
+                        <div className="space-y-1">
                             {isActive && (
                                 <>
-                                    <p className="text-[14px] font-medium text-ink">
-                                        {download.status === 'queued' ? 'Queued' : 'Processing'}
+                                    <p className="text-[13px] font-medium text-ink sm:text-[14px]">
+                                        {download.status === 'queued'
+                                            ? 'Queued'
+                                            : progress >= 95
+                                              ? 'Merging audio & video...'
+                                              : progress > 0
+                                                ? 'Downloading...'
+                                                : 'Processing...'}
                                     </p>
-                                    <p className="truncate text-[13px] text-ink-muted">{download.source_url}</p>
+                                    <p className="truncate text-[12px] text-ink-muted sm:text-[13px]">
+                                        {download.source_url}
+                                    </p>
                                 </>
                             )}
                             {isFailed && (
                                 <>
-                                    <p className="text-[14px] font-medium text-danger">Download failed</p>
-                                    <p className="line-clamp-3 text-[13px] text-ink-muted">
+                                    <p className="text-[13px] font-medium text-danger sm:text-[14px]">
+                                        Download failed
+                                    </p>
+                                    <p className="line-clamp-3 text-[12px] text-ink-muted sm:text-[13px]">
                                         {download.error_message || 'Could not extract media from this link.'}
                                     </p>
                                 </>
                             )}
                             {expired && (
                                 <>
-                                    <p className="text-[14px] font-medium text-ink">File removed</p>
-                                    <p className="text-[13px] text-ink-muted">Retention window ended.</p>
+                                    <p className="text-[13px] font-medium text-ink sm:text-[14px]">File removed</p>
+                                    <p className="text-[12px] text-ink-muted sm:text-[13px]">Retention window ended.</p>
                                 </>
                             )}
                             {isCompleted && (
-                                <p className="line-clamp-3 text-[14px] font-medium text-ink">
+                                <p className="line-clamp-3 text-[13px] font-medium text-ink sm:text-[14px]">
                                     {download.title || download.source_url}
                                 </p>
                             )}
@@ -106,19 +194,32 @@ export default function VideoFrame({ download, onRetry, retrying = false }: Vide
                     <div
                         className="absolute inset-x-0 bottom-0 h-1.5 overflow-hidden bg-border"
                         role="progressbar"
-                        aria-label={download.status === 'queued' ? 'Queued' : 'Processing'}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={progress > 0 ? progress : undefined}
+                        aria-label={download.status === 'queued' ? 'Queued' : `Downloading ${progress}%`}
                     >
-                        <div className="safelight-bar h-full w-1/3 bg-safelight" />
+                        {progress > 0 ? (
+                            <div
+                                className="h-full bg-safelight transition-[width] duration-300"
+                                style={{ width: `${progress}%` }}
+                            />
+                        ) : (
+                            <div className="safelight-bar h-full w-1/3 bg-safelight" />
+                        )}
                     </div>
                 )}
             </div>
 
             <div className="mt-2.5 flex flex-col gap-1.5">
-                <p className="truncate text-[14px] font-medium text-ink" title={download.title || download.source_url}>
+                <p
+                    className="truncate text-[13px] font-medium text-ink sm:text-[14px]"
+                    title={download.title || download.source_url}
+                >
                     {download.title || platformLabel(download.platform_slug)}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-ink-muted tabular-nums">
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-ink-muted tabular-nums sm:gap-x-2 sm:text-[13px]">
                     <span>{platformLabel(download.platform_slug)}</span>
                     {isCompleted && download.file_size_bytes ? (
                         <>
@@ -129,7 +230,7 @@ export default function VideoFrame({ download, onRetry, retrying = false }: Vide
                     {isCompleted && download.expires_at ? (
                         <>
                             <span aria-hidden="true">·</span>
-                            <span>Expires {formatDateTime(download.expires_at)}</span>
+                            <span className="truncate">Expires {formatDateTime(download.expires_at)}</span>
                         </>
                     ) : null}
                 </div>
@@ -138,7 +239,7 @@ export default function VideoFrame({ download, onRetry, retrying = false }: Vide
                     <a
                         href={`/downloads/${download.id}/file`}
                         download
-                        className="retro-btn mt-1 inline-flex items-center justify-center rounded-[4px] border border-accent bg-accent px-3.5 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover"
+                        className="retro-btn mt-1 inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-accent bg-accent px-3 py-2 text-[13px] font-medium text-on-accent hover:bg-accent-hover sm:text-[14px]"
                     >
                         Save video
                     </a>
@@ -149,7 +250,7 @@ export default function VideoFrame({ download, onRetry, retrying = false }: Vide
                         type="button"
                         onClick={handleRetry}
                         disabled={busy}
-                        className="retro-btn mt-1 inline-flex items-center justify-center rounded-[4px] border border-border bg-surface px-3.5 py-2 text-[14px] font-medium text-ink hover:bg-surface-subtle disabled:opacity-60"
+                        className="retro-btn mt-1 inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-border bg-surface px-3 py-2 text-[13px] font-medium text-ink hover:bg-surface-subtle disabled:opacity-60 sm:text-[14px]"
                     >
                         {busy ? 'Retrying...' : 'Try again'}
                     </button>
@@ -160,11 +261,42 @@ export default function VideoFrame({ download, onRetry, retrying = false }: Vide
                         type="button"
                         onClick={handleRetry}
                         disabled={busy}
-                        className="retro-btn mt-1 inline-flex items-center justify-center rounded-[4px] border border-border bg-surface px-3.5 py-2 text-[14px] font-medium text-ink hover:bg-surface-subtle disabled:opacity-60"
+                        className="retro-btn mt-1 inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-border bg-surface px-3 py-2 text-[13px] font-medium text-ink hover:bg-surface-subtle disabled:opacity-60 sm:text-[14px]"
                     >
                         {busy ? 'Queueing...' : 'Download again'}
                     </button>
                 )}
+
+                {canDelete &&
+                    (confirmingDelete ? (
+                        <div className="mt-1 flex gap-1.5">
+                            <button
+                                type="button"
+                                onClick={performDelete}
+                                disabled={deleting}
+                                className="flex-1 rounded-[4px] border border-danger bg-danger px-2.5 py-1.5 text-[12px] font-medium text-on-accent transition-colors duration-150 hover:opacity-90 disabled:opacity-60 sm:text-[13px]"
+                            >
+                                {deleting ? 'Deleting...' : 'Confirm'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setConfirmingDelete(false)}
+                                disabled={deleting}
+                                className="rounded-[4px] border border-border bg-surface px-2.5 py-1.5 text-[12px] font-medium text-ink-muted hover:text-ink sm:text-[13px]"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={handleDeleteClick}
+                            disabled={deleting}
+                            className="mt-0.5 rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[12px] font-medium text-danger transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-60 sm:text-[13px]"
+                        >
+                            {deleting ? 'Deleting...' : 'Delete'}
+                        </button>
+                    ))}
             </div>
         </article>
     );

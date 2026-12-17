@@ -14,6 +14,7 @@ import (
 	"app/handlers/downloadfiles"
 	"app/handlers/downloadretries"
 	"app/handlers/downloads"
+	"app/handlers/memberdownloaddeletes"
 	"app/handlers/memberdownloadfiles"
 	"app/handlers/memberdownloadretries"
 	"app/handlers/memberdownloads"
@@ -48,7 +49,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(auth.Authenticate{}, admin.RequireActive{}).Group(func(route *routing.Router) {
 		route.Get("/downloads", memberdownloads.Index).Name("downloads.index")
 		route.Post("/downloads", memberdownloads.Store).Name("downloads.store")
+		route.Post("/downloads/bulk-delete", memberdownloaddeletes.Store).Name("downloads.bulk_delete")
 		route.Get("/downloads/{download}", memberdownloads.Show).Name("downloads.show")
+		route.Delete("/downloads/{download}", memberdownloads.Destroy).Name("downloads.destroy")
 		route.Post("/downloads/{download}/retry", memberdownloadretries.Store).Name("downloads.retry")
 		route.Get("/downloads/{download}/file", memberdownloadfiles.Show).Name("downloads.file")
 		route.Get("/downloads/{download}/thumbnail", memberdownloadthumbnails.Show).Name("downloads.thumbnail")

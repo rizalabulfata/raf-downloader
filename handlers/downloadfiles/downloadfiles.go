@@ -1,7 +1,6 @@
 package downloadfiles
 
 import (
-	"fmt"
 	"net/http"
 	"path/filepath"
 
@@ -27,11 +26,9 @@ func Show(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	ext := filepath.Ext(safePath)
-	if ext == "" {
-		ext = ".mp4"
-	}
-	filename := fmt.Sprintf("download-%d%s", download.ID, ext)
+	strategy, _ := models.GetStringSetting(r, models.SettingFilenameStrategy, "title")
+	maxLen, _ := models.GetIntSetting(r, models.SettingFilenameMaxLength, 100)
+	filename := downloader.BuildDownloadFilename(download.ID, download.Title, filepath.Ext(safePath), strategy, maxLen)
 
 	return web.Download(safePath, filename)
 }

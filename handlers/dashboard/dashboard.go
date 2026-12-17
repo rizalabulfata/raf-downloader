@@ -1,6 +1,7 @@
 package dashboard
 
 import (
+	"context"
 	"time"
 
 	"go.laravel.com/date"
@@ -118,24 +119,34 @@ func Index(r *web.Request) *web.Response {
 
 	svc := services.From(r)
 
-	stuckCutoff := date.Now(r).Add(-10 * time.Minute)
-	stuckQueue, err := db.Table("downloads").
-		WhereNull("deleted_at").
-		WhereEq("status", models.StatusProcessing).
-		Where("started_at", "<", stuckCutoff).
-		Count(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	webhookError := ""
-	if svc.Telegram.Configured() {
-		if info, infoErr := svc.Telegram.GetWebhookInfo(r); infoErr != nil {
-			webhookError = infoErr.Error()
-		} else if info.LastErrorMessage != "" {
-			webhookError = info.LastErrorMessage
+	attention := inertia.Defer(func(ctx context.Context) (AttentionSummary, error) {
+		stuckCutoff := date.Now(ctx).Add(-10 * time.Minute)
+		stuckQueue, err := db.Table("downloads").
+			WhereNull("deleted_at").
+			WhereEq("status", models.StatusProcessing).
+			Where("started_at", "<", stuckCutoff).
+			Count(ctx)
+		if err != nil {
+			return AttentionSummary{}, err
 		}
-	}
+
+		webhookError := ""
+		if svc.Telegram.Configured() {
+			tgCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+			defer cancel()
+			if info, infoErr := svc.Telegram.GetWebhookInfo(tgCtx); infoErr != nil {
+				webhookError = infoErr.Error()
+			} else if info.LastErrorMessage != "" {
+				webhookError = info.LastErrorMessage
+			}
+		}
+
+		return AttentionSummary{
+			Failed24h:    int64(failed24h),
+			StuckQueue:   int64(stuckQueue),
+			WebhookError: webhookError,
+		}, nil
+	})
 
 	return inertia.Render("Admin/Dashboard", inertia.Props{
 		"metrics": Metrics{
@@ -144,11 +155,7 @@ func Index(r *web.Request) *web.Response {
 			SuccessRate:  successRate,
 			StorageBytes: storageBytes,
 		},
-		"attention": AttentionSummary{
-			Failed24h:    int64(failed24h),
-			StuckQueue:   int64(stuckQueue),
-			WebhookError: webhookError,
-		},
+		"attention":       attention,
 		"platforms":       platforms,
 		"recentDownloads": recentDownloads,
 		"telegram": TelegramSummary{

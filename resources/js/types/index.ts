@@ -44,6 +44,7 @@ export interface Download {
     thumbnail_url: string | null;
     thumbnail_path: string | null;
     status: DownloadStatus;
+    progress: number;
     requested_via: DownloadSource;
     quality: string;
     file_path: string | null;
@@ -113,6 +114,18 @@ export interface SettingsValues {
     retention_hours: number;
     max_file_size_mb: number;
     telegram_fallback_enabled: boolean;
+    filename_strategy: 'title' | 'id';
+    filename_max_length: number;
+    confirm_before_delete: boolean;
+    allow_member_delete: boolean;
+    default_member_quota: number;
+    auto_download_on_paste: boolean;
+}
+
+export interface MemberUISettings {
+    confirm_before_delete: boolean;
+    allow_member_delete: boolean;
+    auto_download_on_paste: boolean;
 }
 
 export interface TelegramWebhookStatus {

@@ -14,4 +14,5 @@ var All = []db.Migration{
 	{Name: "2026_12_16_000006_create_app_settings_table", Run: createAppSettingsTable},
 	{Name: "2026_12_17_000001_add_member_fields_to_users_table", Run: addMemberFieldsToUsersTable},
 	{Name: "2026_12_17_000002_add_thumbnail_path_to_downloads_table", Run: addThumbnailPathToDownloadsTable},
+	{Name: "2026_12_17_000003_add_progress_to_downloads_table", Run: addProgressToDownloadsTable},
 }

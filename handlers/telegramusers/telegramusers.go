@@ -1,7 +1,9 @@
 package telegramusers
 
 import (
+	"context"
 	"strings"
+	"time"
 
 	"go.laravel.com/config"
 	"go.laravel.com/inertia"
@@ -58,7 +60,9 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	if svc.Telegram.Configured() {
-		info, err := svc.Telegram.GetWebhookInfo(r)
+		ctx, cancel := context.WithTimeout(r, 2*time.Second)
+		defer cancel()
+		info, err := svc.Telegram.GetWebhookInfo(ctx)
 		if err != nil {
 			status.LastError = err.Error()
 		} else {

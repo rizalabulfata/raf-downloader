@@ -1,13 +1,16 @@
 package downloader
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"mime"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -20,6 +23,27 @@ type ytdlpInfo struct {
 	Thumbnail  string  `json:"thumbnail"`
 	Duration   float64 `json:"duration"`
 	Ext        string  `json:"ext"`
+}
+
+var fragmentSuffixRe = regexp.MustCompile(`\.f[0-9a-zA-Z_-]+\.[^.]+$`)
+
+func resolveFFMPEGPath(configured string) (string, error) {
+	bin := strings.TrimSpace(configured)
+	if bin == "" {
+		bin = "ffmpeg"
+	}
+
+	resolved, err := exec.LookPath(bin)
+	if err != nil {
+		return "", fmt.Errorf("ffmpeg binary not found (%s): %w", bin, err)
+	}
+
+	abs, err := filepath.Abs(resolved)
+	if err == nil {
+		return abs, nil
+	}
+
+	return resolved, nil
 }
 
 func runYTDLP(ctx context.Context, cfg Config, req Request, format string, extraArgs ...string) (Result, error) {
@@ -41,17 +65,22 @@ func runYTDLP(ctx context.Context, cfg Config, req Request, format string, extra
 		ytdlpBin = "yt-dlp"
 	}
 
+	ffmpegPath, err := resolveFFMPEGPath(cfg.FFMPEGPath)
+	if err != nil {
+		return Result{}, err
+	}
+
 	args := []string{
 		"--ignore-config",
 		"--use-extractors", "default,-generic",
 		"--no-playlist",
+		"--newline",
+		"--progress-template", "download:PROGRESS:%(progress._percent_str)s",
 		"--write-info-json",
 		"--merge-output-format", "mp4",
+		"--ffmpeg-location", ffmpegPath,
 	}
 
-	if cfg.FFMPEGPath != "" {
-		args = append(args, "--ffmpeg-location", cfg.FFMPEGPath)
-	}
 	if req.MaxFileSizeMB > 0 {
 		args = append(args, "--max-filesize", fmt.Sprintf("%dM", req.MaxFileSizeMB))
 	}
@@ -70,9 +99,45 @@ func runYTDLP(ctx context.Context, cfg Config, req Request, format string, extra
 	)
 
 	cmd := exec.CommandContext(ctx, ytdlpBin, args...)
-	output, err := cmd.CombinedOutput()
+	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return Result{}, fmt.Errorf("yt-dlp failed: %w: %s", err, trimOutput(output))
+		return Result{}, fmt.Errorf("yt-dlp pipe: %w", err)
+	}
+	cmd.Stderr = cmd.Stdout
+
+	if err := cmd.Start(); err != nil {
+		return Result{}, fmt.Errorf("yt-dlp start: %w", err)
+	}
+
+	var tail strings.Builder
+	scanner := bufio.NewScanner(stdout)
+	scanner.Buffer(make([]byte, 0, 16*1024), 256*1024)
+	for scanner.Scan() {
+		line := scanner.Text()
+		if pct, ok := parseProgressLine(line); ok {
+			if req.OnProgress != nil {
+				req.OnProgress(pct)
+			}
+			continue
+		}
+
+		if strings.Contains(line, "[Merger]") || strings.Contains(line, "[Fixup") {
+			if req.OnProgress != nil {
+				req.OnProgress(95)
+			}
+		}
+
+		if tail.Len() > 2000 {
+			s := tail.String()
+			tail.Reset()
+			tail.WriteString(s[len(s)-1000:])
+		}
+		tail.WriteString(line)
+		tail.WriteByte('\n')
+	}
+
+	if err := cmd.Wait(); err != nil {
+		return Result{}, fmt.Errorf("yt-dlp failed: %w: %s", err, trimOutput([]byte(tail.String())))
 	}
 
 	mediaPath, infoPath, err := findJobOutputs(jobDir)
@@ -133,11 +198,48 @@ func runYTDLP(ctx context.Context, cfg Config, req Request, format string, extra
 	return result, nil
 }
 
+func parseProgressLine(line string) (int, bool) {
+	const prefix = "PROGRESS:"
+	idx := strings.Index(line, prefix)
+	if idx < 0 {
+		return 0, false
+	}
+
+	raw := strings.TrimSpace(line[idx+len(prefix):])
+	raw = strings.TrimSuffix(raw, "%")
+	raw = strings.TrimSpace(raw)
+	if raw == "" || strings.EqualFold(raw, "NA") {
+		return 0, false
+	}
+
+	val, err := strconv.ParseFloat(raw, 64)
+	if err != nil || math.IsNaN(val) || math.IsInf(val, 0) {
+		return 0, false
+	}
+
+	pct := int(math.Round(val))
+	if pct < 0 {
+		pct = 0
+	} else if pct > 94 {
+		pct = 94
+	}
+
+	return pct, true
+}
+
 func findJobOutputs(jobDir string) (mediaPath string, infoPath string, err error) {
 	entries, err := os.ReadDir(jobDir)
 	if err != nil {
 		return "", "", fmt.Errorf("read job output directory: %w", err)
 	}
+
+	type candidate struct {
+		path string
+		size int64
+		rank int
+	}
+
+	var best *candidate
 
 	for _, entry := range entries {
 		if entry.IsDir() {
@@ -150,19 +252,44 @@ func findJobOutputs(jobDir string) (mediaPath string, infoPath string, err error
 			infoPath = fullPath
 			continue
 		}
-		if strings.HasSuffix(name, ".part") || strings.HasSuffix(name, ".ytdl") {
+		if strings.HasSuffix(name, ".part") || strings.HasSuffix(name, ".ytdl") || strings.HasPrefix(name, "thumb.") {
 			continue
 		}
-		if mediaPath == "" {
-			mediaPath = fullPath
+
+		info, statErr := entry.Info()
+		var size int64
+		if statErr == nil {
+			size = info.Size()
+		}
+
+		rank := mediaRank(name)
+		if best == nil || rank > best.rank || (rank == best.rank && size > best.size) {
+			best = &candidate{path: fullPath, size: size, rank: rank}
 		}
 	}
 
-	if mediaPath == "" {
+	if best == nil {
 		return "", infoPath, fmt.Errorf("yt-dlp completed without producing a media file")
 	}
 
-	return mediaPath, infoPath, nil
+	return best.path, infoPath, nil
+}
+
+func mediaRank(name string) int {
+	ext := strings.ToLower(filepath.Ext(name))
+	isVideo := ext == ".mp4" || ext == ".mkv" || ext == ".webm" || ext == ".mov"
+	isAudio := ext == ".m4a" || ext == ".mp3" || ext == ".opus" || ext == ".aac" || ext == ".wav"
+
+	switch {
+	case isVideo && !fragmentSuffixRe.MatchString(name):
+		return 3
+	case isVideo:
+		return 2
+	case !isAudio:
+		return 1
+	default:
+		return 0
+	}
 }
 
 func trimOutput(out []byte) string {

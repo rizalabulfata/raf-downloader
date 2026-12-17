@@ -23,6 +23,6 @@ func (*InstagramExtractor) Matches(rawURL string) bool {
 }
 
 func (e *InstagramExtractor) Download(ctx context.Context, req Request) (Result, error) {
-	const format = "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b"
+	const format = "bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b[ext=mp4]/b"
 	return runYTDLP(ctx, e.cfg, req, format)
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"os/exec"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -21,6 +22,7 @@ type Request struct {
 	Quality       string
 	MaxFileSizeMB int
 	OutputDir     string
+	OnProgress    func(percent int)
 }
 
 type Result struct {
@@ -49,9 +51,12 @@ type BinaryHealth struct {
 }
 
 type Manager struct {
-	cfg        Config
-	extractors []Extractor
-	bySlug     map[string]Extractor
+	cfg             Config
+	extractors      []Extractor
+	bySlug          map[string]Extractor
+	healthMu        sync.Mutex
+	cachedHealth    BinaryHealth
+	healthCheckedAt time.Time
 }
 
 func NewManager(cfg Config, extractors ...Extractor) *Manager {
@@ -100,6 +105,14 @@ func (m *Manager) Match(rawURL string) (Extractor, error) {
 }
 
 func (m *Manager) CheckBinaries(ctx context.Context) BinaryHealth {
+	m.healthMu.Lock()
+	if !m.healthCheckedAt.IsZero() && time.Since(m.healthCheckedAt) < 5*time.Minute {
+		cached := m.cachedHealth
+		m.healthMu.Unlock()
+		return cached
+	}
+	m.healthMu.Unlock()
+
 	var health BinaryHealth
 
 	ytdlpBin := m.cfg.YTDLPPath
@@ -119,6 +132,11 @@ func (m *Manager) CheckBinaries(ctx context.Context) BinaryHealth {
 		health.FFMPEGAvailable = true
 		health.FFMPEGVersion = version
 	}
+
+	m.healthMu.Lock()
+	m.cachedHealth = health
+	m.healthCheckedAt = time.Now()
+	m.healthMu.Unlock()
 
 	return health
 }

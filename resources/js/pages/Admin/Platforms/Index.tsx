@@ -49,7 +49,7 @@ function PlatformItem({ platform }: { platform: PlatformRow }) {
                     <select
                         value={form.data.max_quality}
                         onChange={(e) => form.setData('max_quality', e.target.value)}
-                        className="rounded-[4px] border border-border bg-surface px-2.5 py-1.5 text-[14px] text-ink focus:border-accent focus:outline-none"
+                        className="rounded-[4px] border border-border bg-surface px-2.5 py-1.5 text-[16px] text-ink focus:border-accent focus:outline-none sm:text-[14px]"
                     >
                         <option value="best">Best</option>
                         <option value="1080p">1080p</option>
@@ -66,14 +66,14 @@ function PlatformItem({ platform }: { platform: PlatformRow }) {
                         max={1000}
                         value={form.data.rate_limit_per_minute}
                         onChange={(e) => form.setData('rate_limit_per_minute', Number(e.target.value))}
-                        className="w-20 rounded-[4px] border border-border bg-surface px-2.5 py-1.5 text-[14px] text-ink tabular-nums focus:border-accent focus:outline-none"
+                        className="w-20 rounded-[4px] border border-border bg-surface px-2.5 py-1.5 text-[16px] text-ink tabular-nums focus:border-accent focus:outline-none sm:text-[14px]"
                     />
                 </label>
 
                 <button
                     type="submit"
                     disabled={form.processing}
-                    className="rounded-[4px] border border-border bg-surface px-3.5 py-1.5 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
+                    className="w-full rounded-[4px] border border-border bg-surface px-3.5 py-2 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50 sm:w-auto sm:py-1.5"
                 >
                     {form.processing ? 'Saving...' : 'Save'}
                 </button>

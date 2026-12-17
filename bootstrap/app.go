@@ -1,6 +1,8 @@
 package bootstrap
 
 import (
+	"strings"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -35,7 +37,7 @@ func Options() laravel.Options {
 			m.Web.Append(inertia.Middleware{
 				Share:          share,
 				ErrorPage:      "Error",
-				EncryptHistory: true,
+				EncryptHistory: strings.HasPrefix(cfg.App.URL, "https://"),
 			})
 		},
 		Views: resources.Views,

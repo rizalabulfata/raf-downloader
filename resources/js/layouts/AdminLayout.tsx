@@ -46,6 +46,7 @@ export default function AdminLayout({ title, children }: AdminLayoutProps) {
                     <Link
                         key={item.href}
                         href={item.href}
+                        prefetch
                         onClick={onNavigate}
                         className={`flex items-center rounded-[4px] border-l-[3px] px-3 py-2 text-[14px] transition-[background-color,color,border-color] duration-150 ${
                             active
@@ -60,6 +61,7 @@ export default function AdminLayout({ title, children }: AdminLayoutProps) {
             <div className="mt-4 border-t border-border pt-4">
                 <Link
                     href="/"
+                    prefetch
                     onClick={onNavigate}
                     className="flex items-center rounded-[4px] px-3 py-2 text-[14px] text-ink-muted transition-colors duration-150 hover:bg-surface-subtle/60 hover:text-ink"
                 >
@@ -112,6 +114,9 @@ export default function AdminLayout({ title, children }: AdminLayoutProps) {
                                 </button>
                             </div>
                             <div className="flex-1 overflow-y-auto">{renderNavLinks(() => setDrawerOpen(false))}</div>
+                            <div className="border-t border-border p-4">
+                                <ThemeSwitch />
+                            </div>
                         </aside>
                     </div>
                 )}

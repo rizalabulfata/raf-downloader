@@ -41,6 +41,7 @@ func (j ProcessDownload) Handle(ctx context.Context) error {
 		WhereNull("deleted_at").
 		Update(ctx, db.Values{
 			"status":     models.StatusProcessing,
+			"progress":   0,
 			"started_at": now,
 			"updated_at": now,
 		})
@@ -71,12 +72,37 @@ func (j ProcessDownload) Handle(ctx context.Context) error {
 		retentionHours = 24
 	}
 
+	lastPct := -1
+	lastWrite := time.Time{}
+
 	result, err := ext.Download(ctx, downloader.Request{
 		DownloadID:    download.ID,
 		URL:           download.SourceURL,
 		Quality:       download.Quality,
 		MaxFileSizeMB: maxSizeMB,
 		OutputDir:     mgr.StoragePath(),
+		OnProgress: func(pct int) {
+			if pct < 0 {
+				pct = 0
+			} else if pct > 99 {
+				pct = 99
+			}
+			now := date.Now(ctx)
+			if lastPct >= 0 && pct-lastPct < 5 && now.Sub(lastWrite) < 750*time.Millisecond {
+				return
+			}
+			if pct <= lastPct {
+				return
+			}
+			lastPct = pct
+			lastWrite = now
+			_, _ = db.Table("downloads").
+				WhereEq("id", download.ID).
+				Update(ctx, db.Values{
+					"progress":   pct,
+					"updated_at": now,
+				})
+		},
 	})
 	if err != nil {
 		return markDownloadFailed(ctx, &download, err)
@@ -86,6 +112,7 @@ func (j ProcessDownload) Handle(ctx context.Context) error {
 	expiresAt := completedAt.Add(time.Duration(retentionHours) * time.Hour)
 
 	download.Status = models.StatusCompleted
+	download.Progress = 100
 	download.CompletedAt = &completedAt
 	download.ExpiresAt = &expiresAt
 	download.FilePath = &result.FilePath

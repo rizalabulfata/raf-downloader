@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode"
 )
 
 func VerifyStoredFile(storageDir, filePath string) (string, error) {
@@ -39,4 +40,64 @@ func VerifyStoredFile(storageDir, filePath string) (string, error) {
 	}
 
 	return absFile, nil
+}
+
+func BuildDownloadFilename(downloadID int64, title *string, ext string, strategy string, maxLen int) string {
+	ext = strings.TrimSpace(ext)
+	if ext == "" {
+		ext = ".mp4"
+	} else if !strings.HasPrefix(ext, ".") {
+		ext = "." + ext
+	}
+
+	if maxLen < 20 {
+		maxLen = 100
+	}
+
+	if strategy == "id" || title == nil {
+		return fmt.Sprintf("download-%d%s", downloadID, ext)
+	}
+
+	cleaned := sanitizeFilename(*title)
+	if cleaned == "" {
+		return fmt.Sprintf("download-%d%s", downloadID, ext)
+	}
+
+	extRunes := len([]rune(ext))
+	maxBaseRunes := maxLen - extRunes
+	if maxBaseRunes < 8 {
+		maxBaseRunes = 8
+	}
+
+	runes := []rune(cleaned)
+	if len(runes) > maxBaseRunes {
+		cleaned = strings.TrimRight(string(runes[:maxBaseRunes]), " .-")
+	}
+
+	if cleaned == "" {
+		return fmt.Sprintf("download-%d%s", downloadID, ext)
+	}
+
+	return cleaned + ext
+}
+
+func sanitizeFilename(raw string) string {
+	var b strings.Builder
+	b.Grow(len(raw))
+
+	for _, r := range raw {
+		if unicode.IsControl(r) {
+			b.WriteByte(' ')
+			continue
+		}
+		switch r {
+		case '/', '\\', ':', '*', '?', '"', '<', '>', '|':
+			b.WriteByte(' ')
+		default:
+			b.WriteRune(r)
+		}
+	}
+
+	collapsed := strings.Join(strings.Fields(b.String()), " ")
+	return strings.Trim(collapsed, " .")
 }

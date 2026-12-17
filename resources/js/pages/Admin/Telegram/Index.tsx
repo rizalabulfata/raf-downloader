@@ -217,7 +217,7 @@ function TelegramCommandsSection({ commands }: { commands: TelegramCommands }) {
                                     value={form.data[key]}
                                     onChange={(e) => form.setData(key, e.target.value)}
                                     maxLength={32}
-                                    className="w-full bg-transparent px-1.5 py-2 text-[14px] text-ink focus:outline-none"
+                                    className="w-full bg-transparent px-1.5 py-2 text-[16px] text-ink focus:outline-none sm:text-[14px]"
                                 />
                             </div>
                             {form.errors[key] && <p className="text-[13px] text-status-failed">{form.errors[key]}</p>}

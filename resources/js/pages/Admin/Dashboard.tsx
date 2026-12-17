@@ -51,27 +51,27 @@ export default function Dashboard({ metrics, attention, platforms, recentDownloa
             )}
 
             <section className="retro-panel mt-6 grid grid-cols-2 divide-x divide-y divide-border overflow-hidden rounded-[6px] lg:grid-cols-4 lg:divide-y-0">
-                <div className="p-4 sm:p-5">
-                    <p className="text-[14px] font-medium text-ink-muted">Downloads 24h</p>
-                    <p className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-ink tabular-nums">
+                <div className="p-3.5 sm:p-5">
+                    <p className="text-[13px] font-medium text-ink-muted sm:text-[14px]">Downloads 24h</p>
+                    <p className="mt-1 text-[22px] font-semibold tracking-[-0.025em] text-ink tabular-nums sm:text-[28px]">
                         {metrics.downloads_24h}
                     </p>
                 </div>
-                <div className="p-4 sm:p-5">
-                    <p className="text-[14px] font-medium text-ink-muted">Active queue</p>
-                    <p className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-ink tabular-nums">
+                <div className="p-3.5 sm:p-5">
+                    <p className="text-[13px] font-medium text-ink-muted sm:text-[14px]">Active queue</p>
+                    <p className="mt-1 text-[22px] font-semibold tracking-[-0.025em] text-ink tabular-nums sm:text-[28px]">
                         {metrics.active_queue}
                     </p>
                 </div>
-                <div className="p-4 sm:p-5">
-                    <p className="text-[14px] font-medium text-ink-muted">Success rate</p>
-                    <p className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-ink tabular-nums">
+                <div className="p-3.5 sm:p-5">
+                    <p className="text-[13px] font-medium text-ink-muted sm:text-[14px]">Success rate</p>
+                    <p className="mt-1 text-[22px] font-semibold tracking-[-0.025em] text-ink tabular-nums sm:text-[28px]">
                         {metrics.success_rate}%
                     </p>
                 </div>
-                <div className="p-4 sm:p-5">
-                    <p className="text-[14px] font-medium text-ink-muted">Storage used</p>
-                    <p className="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-ink tabular-nums">
+                <div className="p-3.5 sm:p-5">
+                    <p className="text-[13px] font-medium text-ink-muted sm:text-[14px]">Storage used</p>
+                    <p className="mt-1 text-[22px] font-semibold tracking-[-0.025em] text-ink tabular-nums sm:text-[28px]">
                         {formatBytes(metrics.storage_bytes)}
                     </p>
                 </div>
@@ -93,7 +93,7 @@ export default function Dashboard({ metrics, attention, platforms, recentDownloa
                                     name="source_url"
                                     required
                                     placeholder="https://x.com/... or https://www.tiktok.com/..."
-                                    className="w-full rounded-[4px] border border-border bg-surface px-3.5 py-2 text-[15px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none"
+                                    className="w-full rounded-[4px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none sm:text-[15px]"
                                 />
                                 {errors.source_url && (
                                     <p className="mt-1.5 text-[13px] text-danger">{errors.source_url}</p>
@@ -143,8 +143,8 @@ export default function Dashboard({ metrics, attention, platforms, recentDownloa
                                 <th className="py-2.5 pr-3">Item</th>
                                 <th className="px-3 py-2.5">Platform</th>
                                 <th className="px-3 py-2.5">Status</th>
-                                <th className="px-3 py-2.5">Size</th>
-                                <th className="py-2.5 pl-3">Created</th>
+                                <th className="hidden px-3 py-2.5 sm:table-cell">Size</th>
+                                <th className="hidden py-2.5 pl-3 md:table-cell">Created</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border text-[14px]">
@@ -183,10 +183,10 @@ export default function Dashboard({ metrics, attention, platforms, recentDownloa
                                         <td className="px-3 py-3">
                                             <StatusPill status={item.status} />
                                         </td>
-                                        <td className="px-3 py-3 text-[13px] text-ink-muted tabular-nums">
+                                        <td className="hidden px-3 py-3 text-[13px] text-ink-muted tabular-nums sm:table-cell">
                                             {formatBytes(item.file_size_bytes)}
                                         </td>
-                                        <td className="py-3 pl-3 text-[13px] text-ink-muted tabular-nums">
+                                        <td className="hidden py-3 pl-3 text-[13px] text-ink-muted tabular-nums md:table-cell">
                                             {formatDateTime(item.created_at)}
                                         </td>
                                     </tr>

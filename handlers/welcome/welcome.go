@@ -53,5 +53,6 @@ func Show(r *web.Request) *web.Response {
 		"platforms":       platforms,
 		"recentDownloads": recentDownloads,
 		"quota":           quota,
+		"uiSettings":      models.GetMemberUISettings(r),
 	})
 }
