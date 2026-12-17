@@ -52,7 +52,7 @@ export default function MemberDownloadsIndex({
 
     return (
         <>
-            <Head title="History - si-downloader" />
+            <Head title="History - RAF Downloader" />
             <div className="min-h-screen bg-canvas text-ink">
                 <MemberHeader />
 

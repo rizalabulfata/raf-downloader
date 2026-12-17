@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
+import BrandLogo from '@/components/BrandLogo';
 import MemberHeader from '@/components/MemberHeader';
 import ThemeSwitch from '@/components/ThemeSwitch';
 import VideoFrame from '@/components/VideoFrame';
@@ -169,14 +170,11 @@ export default function Welcome({
     if (guest) {
         return (
             <>
-                <Head title="si-downloader" />
+                <Head title="RAF Downloader" />
                 <div className="flex min-h-screen flex-col bg-canvas text-ink">
                     <header className="border-b-2 border-border bg-surface">
                         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
-                            <span className="inline-flex items-center gap-2 font-display text-[19px] font-bold tracking-[-0.025em] text-ink">
-                                <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-                                <span>si-downloader</span>
-                            </span>
+                            <BrandLogo className="h-7 w-auto sm:h-8" />
                             <ThemeSwitch />
                         </div>
                     </header>
@@ -316,7 +314,7 @@ export default function Welcome({
 
     return (
         <>
-            <Head title="si-downloader" />
+            <Head title="RAF Downloader" />
             <div className="min-h-screen bg-canvas text-ink">
                 <MemberHeader />
 

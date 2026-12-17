@@ -1,5 +1,6 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 
+import BrandLogo from '@/components/BrandLogo';
 import ThemeSwitch from '@/components/ThemeSwitch';
 import type { SharedPageProps } from '@/types';
 
@@ -12,13 +13,8 @@ export default function MemberHeader() {
         <header className="border-b-2 border-border bg-surface">
             <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
                 <div className="flex min-w-0 items-center gap-3 sm:gap-6">
-                    <Link
-                        href="/"
-                        prefetch
-                        className="inline-flex shrink-0 items-center gap-2 font-display text-[17px] font-bold tracking-[-0.025em] text-ink sm:text-[19px]"
-                    >
-                        <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-                        <span>si-downloader</span>
+                    <Link href="/" prefetch className="inline-flex shrink-0 items-center">
+                        <BrandLogo className="h-7 w-auto sm:h-8" />
                     </Link>
 
                     {user && (

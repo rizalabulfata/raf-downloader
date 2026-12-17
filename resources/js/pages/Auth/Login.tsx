@@ -1,16 +1,15 @@
 import { Form, Head } from '@inertiajs/react';
 
+import BrandLogo from '@/components/BrandLogo';
+
 export default function Login() {
     return (
         <>
-            <Head title="Sign in - si-downloader" />
+            <Head title="Sign in - RAF Downloader" />
             <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12 text-ink">
                 <div className="w-full max-w-sm">
                     <div className="mb-6">
-                        <p className="inline-flex items-center gap-2 font-display text-[17px] font-bold tracking-[-0.02em] text-ink">
-                            <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-                            <span>si-downloader</span>
-                        </p>
+                        <BrandLogo className="h-8 w-auto" />
                         <h1 className="font-display mt-3 text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">
                             Sign in
                         </h1>

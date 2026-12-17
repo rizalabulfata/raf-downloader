@@ -1,6 +1,7 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import BrandLogo from '@/components/BrandLogo';
 import ThemeSwitch from '@/components/ThemeSwitch';
 import type { SharedPageProps } from '@/types';
 
@@ -73,16 +74,12 @@ export default function AdminLayout({ title, children }: AdminLayoutProps) {
 
     return (
         <>
-            <Head title={`${title} - si-downloader`} />
+            <Head title={`${title} - RAF Downloader`} />
             <div className="min-h-screen bg-canvas text-ink">
                 <aside className="fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col border-r-2 border-border bg-surface lg:flex">
                     <div className="flex h-14 items-center border-b-2 border-border px-5">
-                        <Link
-                            href="/admin"
-                            className="inline-flex items-center gap-2 font-display text-[19px] font-bold tracking-[-0.025em] text-ink"
-                        >
-                            <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-                            <span>si-downloader</span>
+                        <Link href="/admin" className="inline-flex items-center">
+                            <BrandLogo className="h-7 w-auto" />
                         </Link>
                     </div>
                     <div className="flex-1 overflow-y-auto">{renderNavLinks()}</div>
@@ -99,10 +96,9 @@ export default function AdminLayout({ title, children }: AdminLayoutProps) {
                                 <Link
                                     href="/admin"
                                     onClick={() => setDrawerOpen(false)}
-                                    className="inline-flex items-center gap-2 font-display text-[19px] font-bold tracking-[-0.025em] text-ink"
+                                    className="inline-flex items-center"
                                 >
-                                    <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-                                    <span>si-downloader</span>
+                                    <BrandLogo className="h-7 w-auto" />
                                 </Link>
                                 <button
                                     type="button"
@@ -132,12 +128,8 @@ export default function AdminLayout({ title, children }: AdminLayoutProps) {
                             >
                                 Menu
                             </button>
-                            <Link
-                                href="/admin"
-                                className="inline-flex items-center gap-2 font-display text-[17px] font-bold tracking-[-0.025em] text-ink lg:hidden"
-                            >
-                                <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-                                <span>si-downloader</span>
+                            <Link href="/admin" className="inline-flex items-center lg:hidden">
+                                <BrandLogo className="h-7 w-auto" />
                             </Link>
                         </div>
 

@@ -1,3 +1,5 @@
+import { Head } from '@inertiajs/react';
+
 interface Props {
     error: {
         status: number;
@@ -8,9 +10,10 @@ interface Props {
 export default function Error({ error }: Props) {
     return (
         <>
-            <div className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
-                <main className="flex items-center gap-4 text-[#706f6c]">
-                    <span className="border-r border-[#1b1b18]/10 pr-4 text-lg font-medium text-[#1b1b18]">
+            <Head title={`${error.status} - RAF Downloader`} />
+            <div className="flex min-h-screen items-center justify-center bg-canvas px-6 text-ink">
+                <main className="retro-panel flex items-center gap-4 rounded-[6px] px-6 py-4 text-ink-muted">
+                    <span className="border-r border-border pr-4 font-display text-lg font-semibold text-ink">
                         {error.status}
                     </span>
                     <p className="text-sm">{error.message}</p>

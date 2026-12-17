@@ -10,7 +10,7 @@ import { createInertiaApp } from '@inertiajs/react';
 void createInertiaApp({
     serverHead: true,
     progress: {
-        color: '#C93B2B',
+        color: '#0D6EFD',
         delay: 150,
     },
 });

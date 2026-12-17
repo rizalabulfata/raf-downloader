@@ -5,36 +5,40 @@
 @source not '../../storage';
 
 :root {
-    --canvas: #efece3;
-    --surface: #faf8f2;
-    --surface-subtle: #e4dfd1;
-    --ink: #1c1917;
-    --ink-muted: #575148;
-    --border: #b8af9e;
-    --shadow-ink: rgba(28, 25, 23, 0.22);
-    --accent: #c93b2b;
-    --accent-hover: #a82e20;
-    --on-accent: #faf8f2;
-    --safelight: #d98218;
-    --success: #1d6b52;
-    --danger: #b42318;
+    --canvas: #edf1f7;
+    --surface: #f8fafd;
+    --surface-subtle: #dfe7f3;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --border: #94a8c4;
+    --shadow-ink: rgba(15, 23, 42, 0.24);
+    --accent: #0d6efd;
+    --accent-hover: #0b5ed7;
+    --accent-violet: #6610f2;
+    --accent-cyan: #00d2ff;
+    --on-accent: #f8fafd;
+    --safelight: #6610f2;
+    --success: #0f766e;
+    --danger: #c81e3a;
     color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-    --canvas: #1a1714;
-    --surface: #24201c;
-    --surface-subtle: #2f2a24;
-    --ink: #f2ece1;
-    --ink-muted: #b5ab9b;
-    --border: #4a4137;
-    --shadow-ink: rgba(0, 0, 0, 0.5);
-    --accent: #e85d4a;
-    --accent-hover: #f27463;
-    --on-accent: #1a1714;
-    --safelight: #f5a536;
-    --success: #52c99a;
-    --danger: #ff7a70;
+    --canvas: #0b1120;
+    --surface: #0f172a;
+    --surface-subtle: #19243d;
+    --ink: #f1f5f9;
+    --ink-muted: #94a3b8;
+    --border: #2b3b5c;
+    --shadow-ink: rgba(2, 6, 23, 0.72);
+    --accent: #3b8bff;
+    --accent-hover: #60a5ff;
+    --accent-violet: #8b46ff;
+    --accent-cyan: #00d2ff;
+    --on-accent: #0b1120;
+    --safelight: #00d2ff;
+    --success: #2dd4bf;
+    --danger: #fb7185;
     color-scheme: dark;
 }
 
@@ -52,6 +56,8 @@
     --color-border: var(--border);
     --color-accent: var(--accent);
     --color-accent-hover: var(--accent-hover);
+    --color-accent-violet: var(--accent-violet);
+    --color-accent-cyan: var(--accent-cyan);
     --color-on-accent: var(--on-accent);
     --color-safelight: var(--safelight);
     --color-success: var(--success);
@@ -81,6 +87,22 @@
 .retro-btn:active:not(:disabled) {
     transform: translate(1px, 1px);
     box-shadow: none;
+}
+
+.logo-dark {
+    display: none;
+}
+
+:root[data-theme='dark'] .logo-light {
+    display: none;
+}
+
+:root[data-theme='dark'] .logo-dark {
+    display: block;
+}
+
+.brand-progress {
+    background-image: linear-gradient(90deg, #0d6efd 0%, #6610f2 55%, #00d2ff 100%);
 }
 
 @keyframes safelight-slide {

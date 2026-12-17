@@ -201,11 +201,11 @@ export default function VideoFrame({
                     >
                         {progress > 0 ? (
                             <div
-                                className="h-full bg-safelight transition-[width] duration-300"
+                                className="brand-progress h-full transition-[width] duration-300"
                                 style={{ width: `${progress}%` }}
                             />
                         ) : (
-                            <div className="safelight-bar h-full w-1/3 bg-safelight" />
+                            <div className="safelight-bar brand-progress h-full w-1/3" />
                         )}
                     </div>
                 )}
