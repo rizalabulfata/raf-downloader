@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { IconDownload, IconRefresh, IconTrash } from '@/components/Icons';
 import { formatBytes, formatDateTime, platformLabel } from '@/components/format';
 import type { Download } from '@/types';
 
@@ -252,9 +253,10 @@ export default function VideoFrame({
                     <a
                         href={`/downloads/${download.id}/file`}
                         download
-                        className="retro-btn mt-1 inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-accent bg-accent px-3 py-2 text-[13px] font-medium text-on-accent hover:bg-accent-hover sm:text-[14px]"
+                        className="retro-btn mt-1 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[4px] border border-accent bg-accent px-3 py-2 text-[13px] font-medium text-on-accent hover:bg-accent-hover sm:text-[14px]"
                     >
-                        Save video
+                        <IconDownload className="h-4 w-4" />
+                        <span>Save video</span>
                     </a>
                 )}
 
@@ -263,9 +265,10 @@ export default function VideoFrame({
                         type="button"
                         onClick={handleRetry}
                         disabled={busy}
-                        className="retro-btn mt-1 inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-border bg-surface px-3 py-2 text-[13px] font-medium text-ink hover:bg-surface-subtle disabled:opacity-60 sm:text-[14px]"
+                        className="retro-btn mt-1 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[4px] border border-border bg-surface px-3 py-2 text-[13px] font-medium text-ink hover:bg-surface-subtle disabled:opacity-60 sm:text-[14px]"
                     >
-                        {busy ? 'Retrying...' : 'Try again'}
+                        <IconRefresh className="h-4 w-4" />
+                        <span>{busy ? 'Retrying...' : 'Try again'}</span>
                     </button>
                 )}
 
@@ -274,9 +277,10 @@ export default function VideoFrame({
                         type="button"
                         onClick={handleRetry}
                         disabled={busy}
-                        className="retro-btn mt-1 inline-flex min-h-[40px] items-center justify-center rounded-[4px] border border-border bg-surface px-3 py-2 text-[13px] font-medium text-ink hover:bg-surface-subtle disabled:opacity-60 sm:text-[14px]"
+                        className="retro-btn mt-1 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[4px] border border-border bg-surface px-3 py-2 text-[13px] font-medium text-ink hover:bg-surface-subtle disabled:opacity-60 sm:text-[14px]"
                     >
-                        Download again
+                        <IconRefresh className="h-4 w-4" />
+                        <span>Download again</span>
                     </button>
                 )}
 
@@ -305,9 +309,10 @@ export default function VideoFrame({
                             type="button"
                             onClick={handleDeleteClick}
                             disabled={deleting}
-                            className="mt-0.5 rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[12px] font-medium text-danger transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-60 sm:text-[13px]"
+                            className="mt-0.5 inline-flex items-center justify-center gap-1.5 rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[12px] font-medium text-danger transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-60 sm:text-[13px]"
                         >
-                            {deleting ? 'Deleting...' : 'Delete'}
+                            <IconTrash className="h-3.5 w-3.5" />
+                            <span>{deleting ? 'Deleting...' : 'Delete'}</span>
                         </button>
                     ))}
             </div>

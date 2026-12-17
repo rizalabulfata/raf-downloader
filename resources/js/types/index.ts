@@ -184,3 +184,41 @@ export interface TelegramCommands {
     status: string;
     history: string;
 }
+
+export interface ReportSummary {
+    total: number;
+    completed: number;
+    failed: number;
+    success_rate: number;
+    total_bytes: number;
+    unique_users: number;
+}
+
+export interface ReportDailyPoint {
+    day: string;
+    total: number;
+    completed: number;
+    failed: number;
+}
+
+export interface ReportPlatformRow {
+    platform_slug: string;
+    total: number;
+    completed: number;
+    failed: number;
+    total_bytes: number;
+}
+
+export interface ReportSourceRow {
+    requested_via: string;
+    total: number;
+}
+
+export interface ReportTopUserRow {
+    name: string;
+    identifier: string;
+    channel: string;
+    total: number;
+    completed: number;
+    total_bytes: number;
+}

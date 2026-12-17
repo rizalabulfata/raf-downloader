@@ -18,8 +18,11 @@ import (
 	"app/handlers/memberdownloadfiles"
 	"app/handlers/memberdownloadretries"
 	"app/handlers/memberdownloads"
+	"app/handlers/memberdownloadstatuses"
 	"app/handlers/memberdownloadthumbnails"
 	"app/handlers/platforms"
+	"app/handlers/reportexports"
+	"app/handlers/reports"
 	"app/handlers/sessions"
 	"app/handlers/settings"
 	"app/handlers/signedfiles"
@@ -50,6 +53,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/downloads", memberdownloads.Index).Name("downloads.index")
 		route.Post("/downloads", memberdownloads.Store).Name("downloads.store")
 		route.Post("/downloads/bulk-delete", memberdownloaddeletes.Store).Name("downloads.bulk_delete")
+		route.Get("/downloads/status", memberdownloadstatuses.Index).Name("downloads.status")
 		route.Get("/downloads/{download}", memberdownloads.Show).Name("downloads.show")
 		route.Delete("/downloads/{download}", memberdownloads.Destroy).Name("downloads.destroy")
 		route.Post("/downloads/{download}/retry", memberdownloadretries.Store).Name("downloads.retry")
@@ -71,6 +75,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 			route.Get("/platforms", platforms.Index).Name("admin.platforms.index")
 			route.Patch("/platforms/{platform}", platforms.Update).Name("admin.platforms.update")
+
+			route.Get("/reports", reports.Index).Name("admin.reports.index")
+			route.Get("/reports/export", reportexports.Show).Name("admin.reports.export")
 
 			route.Get("/users", users.Index).Name("admin.users.index")
 			route.Post("/users", users.Store).Name("admin.users.store")

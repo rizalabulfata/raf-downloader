@@ -1,3 +1,5 @@
+import type { Download } from '@/types';
+
 export function formatBytes(bytes: number | null | undefined): string {
     if (bytes === null || bytes === undefined) {
         return '-';
@@ -52,4 +54,20 @@ export function platformLabel(slug: string): string {
         default:
             return slug;
     }
+}
+
+export function requesterLabel(download: Download): string {
+    if (download.user) {
+        return download.user.name || download.user.email;
+    }
+    if (download.telegram_user) {
+        if (download.telegram_user.username) {
+            return `@${download.telegram_user.username}`;
+        }
+        const fullName = [download.telegram_user.first_name, download.telegram_user.last_name]
+            .filter(Boolean)
+            .join(' ');
+        return fullName || `TG #${download.telegram_user.telegram_id}`;
+    }
+    return '-';
 }

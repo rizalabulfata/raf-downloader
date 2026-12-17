@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
+import { IconTrash } from '@/components/Icons';
 import MemberHeader from '@/components/MemberHeader';
 import VideoFrame from '@/components/VideoFrame';
 import { useDownloadPolling } from '@/components/useDownloadPolling';
@@ -133,9 +134,10 @@ export default function MemberDownloadsIndex({
                                         type="button"
                                         disabled={bulkDeleting}
                                         onClick={handleBulkDelete}
-                                        className="rounded-[4px] border border-danger bg-surface px-3 py-1.5 text-[13px] font-medium text-danger hover:bg-surface-subtle disabled:opacity-60"
+                                        className="inline-flex items-center gap-1.5 rounded-[4px] border border-danger bg-surface px-3 py-1.5 text-[13px] font-medium text-danger hover:bg-surface-subtle disabled:opacity-60"
                                     >
-                                        Delete selected
+                                        <IconTrash className="h-3.5 w-3.5" />
+                                        <span>Delete selected</span>
                                     </button>
                                 )}
                             </div>

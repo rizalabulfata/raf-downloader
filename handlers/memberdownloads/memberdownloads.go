@@ -116,11 +116,14 @@ func Show(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	download, err := model.Query[models.Download]().
+	query := model.Query[models.Download]().
 		WhereEq("id", id).
-		WhereEq("user_id", user.ID).
-		WhereNull("deleted_at").
-		First(r)
+		WhereNull("deleted_at")
+	if !user.IsAdmin {
+		query = query.WhereEq("user_id", user.ID)
+	}
+
+	download, err := query.First(r)
 	if errors.Is(err, sql.ErrNoRows) {
 		return web.Abort(http.StatusNotFound)
 	}
@@ -146,11 +149,14 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	download, err := model.Query[models.Download]().
+	query := model.Query[models.Download]().
 		WhereEq("id", id).
-		WhereEq("user_id", user.ID).
-		WhereNull("deleted_at").
-		First(r)
+		WhereNull("deleted_at")
+	if !user.IsAdmin {
+		query = query.WhereEq("user_id", user.ID)
+	}
+
+	download, err := query.First(r)
 	if errors.Is(err, sql.ErrNoRows) {
 		return web.Abort(http.StatusNotFound)
 	}

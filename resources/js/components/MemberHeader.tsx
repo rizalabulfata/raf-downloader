@@ -1,6 +1,7 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 
 import BrandLogo from '@/components/BrandLogo';
+import { IconLogOut } from '@/components/Icons';
 import ThemeSwitch from '@/components/ThemeSwitch';
 import type { SharedPageProps } from '@/types';
 
@@ -54,9 +55,10 @@ export default function MemberHeader() {
                                     <button
                                         type="submit"
                                         disabled={processing}
-                                        className="rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
+                                        className="inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
                                     >
-                                        Sign out
+                                        <IconLogOut className="h-3.5 w-3.5" />
+                                        <span>Sign out</span>
                                     </button>
                                 )}
                             </Form>

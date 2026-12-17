@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 
+import { IconCheck } from '@/components/Icons';
 import AdminLayout from '@/layouts/AdminLayout';
 import type { PlatformRow } from '@/types';
 
@@ -73,9 +74,10 @@ function PlatformItem({ platform }: { platform: PlatformRow }) {
                 <button
                     type="submit"
                     disabled={form.processing}
-                    className="w-full rounded-[4px] border border-border bg-surface px-3.5 py-2 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50 sm:w-auto sm:py-1.5"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-[4px] border border-border bg-surface px-3.5 py-2 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50 sm:w-auto sm:py-1.5"
                 >
-                    {form.processing ? 'Saving...' : 'Save'}
+                    <IconCheck className="h-3.5 w-3.5" />
+                    <span>{form.processing ? 'Saving...' : 'Save'}</span>
                 </button>
             </div>
         </form>

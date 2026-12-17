@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"go.laravel.com/db"
@@ -222,5 +223,40 @@ func TestAdminCanViewAndUpdateSettings(t *testing.T) {
 	}
 	if fallback {
 		t.Error("expected telegram_fallback_enabled to be false")
+	}
+}
+
+func TestAdminCanViewReportsAndExportCSV(t *testing.T) {
+	client := tests.New(t)
+	adminUser := client.Create(factories.User.State(factories.Admin))
+	member := client.Create(factories.User, func(u *models.User) {
+		u.Name = "Report Member"
+	})
+
+	client.ActingAs(&member).Get("/admin/reports").AssertForbidden()
+
+	size := int64(1024 * 1024)
+	client.Create(factories.Download, func(d *models.Download) {
+		d.UserID = &member.ID
+		d.PlatformSlug = models.PlatformXVideo
+		d.Status = models.StatusCompleted
+		d.FileSizeBytes = &size
+	})
+
+	client.ActingAs(&adminUser).
+		Get("/admin/reports?range=30d").
+		AssertOK().
+		AssertInertia("Admin/Reports/Index").
+		AssertProp("summary.total", 1).
+		AssertProp("summary.completed", 1).
+		AssertProp("summary.unique_users", 1)
+
+	csvRes := client.ActingAs(&adminUser).Get("/admin/reports/export?range=30d")
+	csvRes.AssertOK()
+	if !strings.Contains(csvRes.Header.Get("Content-Type"), "text/csv") {
+		t.Errorf("expected text/csv Content-Type, got %q", csvRes.Header.Get("Content-Type"))
+	}
+	if !strings.Contains(csvRes.Body, "Report Member") || !strings.Contains(csvRes.Body, models.PlatformXVideo) {
+		t.Errorf("expected requester and platform in CSV export, got %s", csvRes.Body)
 	}
 }

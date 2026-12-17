@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 
+import { IconSave } from '@/components/Icons';
 import AdminLayout from '@/layouts/AdminLayout';
 import type { BinaryHealth, SettingsValues } from '@/types';
 
@@ -193,9 +194,10 @@ export default function SettingsEdit({ settings, health }: SettingsEditProps) {
                             <button
                                 type="submit"
                                 disabled={form.processing}
-                                className="retro-btn w-full rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60 sm:w-auto"
+                                className="retro-btn inline-flex w-full items-center justify-center gap-1.5 rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60 sm:w-auto"
                             >
-                                {form.processing ? 'Saving...' : 'Save settings'}
+                                <IconSave className="h-4 w-4" />
+                                <span>{form.processing ? 'Saving...' : 'Save settings'}</span>
                             </button>
                         </div>
                     </form>

@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	"app/admin"
 	"app/commands"
 	"app/database/migrations"
 	"app/database/schema"
@@ -33,6 +34,7 @@ func Options() laravel.Options {
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			m.Proxies = []string{"*"}
+			m.Web.Prepend(admin.ForceHTTPSRedirects{AppURL: cfg.App.URL})
 			m.Web.Append(auth.Session[models.User]{})
 
 			m.Web.Append(inertia.Middleware{

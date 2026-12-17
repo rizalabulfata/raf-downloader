@@ -1,6 +1,7 @@
 package downloads
 
 import (
+	"database/sql"
 	"errors"
 	"net/http"
 	"strings"
@@ -55,7 +56,8 @@ func Index(r *web.Request) *web.Response {
 		})
 	}
 
-	downloads, err := query.Latest("created_at").
+	downloads, err := query.With("user", "telegram_user").
+		Latest("created_at").
 		OrderByDesc("id").
 		Paginate(r, r.Page(15))
 	if err != nil {
@@ -111,12 +113,21 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	download, err := model.FromRoute[models.Download](r, "download")
+	id, err := r.PathInt("download")
+	if err != nil {
+		return web.Abort(http.StatusNotFound)
+	}
+
+	download, err := model.Query[models.Download]().
+		With("user", "telegram_user").
+		WhereEq("id", id).
+		WhereNull("deleted_at").
+		First(r)
+	if errors.Is(err, sql.ErrNoRows) {
+		return web.Abort(http.StatusNotFound)
+	}
 	if err != nil {
 		return web.Fail(err)
-	}
-	if download.DeletedAt != nil {
-		return web.Abort(http.StatusNotFound)
 	}
 
 	return inertia.Render("Admin/Downloads/Show", inertia.Props{

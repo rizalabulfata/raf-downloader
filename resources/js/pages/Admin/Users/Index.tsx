@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 
+import { IconCheck, IconPlus } from '@/components/Icons';
 import { formatDateTime } from '@/components/format';
 import AdminLayout from '@/layouts/AdminLayout';
 import type { AdminUserRow, Paginated } from '@/types';
@@ -68,9 +69,10 @@ function UserRowEditor({ user }: { user: AdminUserRow }) {
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="rounded-[4px] border border-border bg-surface px-3 py-1 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-surface px-3 py-1 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
                     >
-                        {form.processing ? 'Saving...' : 'Save'}
+                        <IconCheck className="h-3.5 w-3.5" />
+                        <span>{form.processing ? 'Saving...' : 'Save'}</span>
                     </button>
                 </form>
             </td>
@@ -138,9 +140,10 @@ function MobileUserCard({ user }: { user: AdminUserRow }) {
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
                     >
-                        {form.processing ? 'Saving...' : 'Save'}
+                        <IconCheck className="h-3.5 w-3.5" />
+                        <span>{form.processing ? 'Saving...' : 'Save'}</span>
                     </button>
                 </div>
             </div>
@@ -265,9 +268,10 @@ export default function UsersIndex({ users, defaultQuota = 20 }: UsersIndexProps
                         <button
                             type="submit"
                             disabled={createForm.processing}
-                            className="retro-btn rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+                            className="retro-btn inline-flex items-center gap-1.5 rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
                         >
-                            {createForm.processing ? 'Creating...' : 'Create'}
+                            <IconPlus className="h-4 w-4" />
+                            <span>{createForm.processing ? 'Creating...' : 'Create'}</span>
                         </button>
                     </div>
                 </form>

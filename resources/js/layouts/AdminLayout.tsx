@@ -1,7 +1,8 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import BrandLogo from '@/components/BrandLogo';
+import { IconLogOut } from '@/components/Icons';
 import ThemeSwitch from '@/components/ThemeSwitch';
 import type { SharedPageProps } from '@/types';
 
@@ -13,6 +14,7 @@ interface AdminLayoutProps {
 const navItems = [
     { label: 'Dashboard', href: '/admin', exact: true },
     { label: 'Downloads', href: '/admin/downloads', exact: false },
+    { label: 'Reports', href: '/admin/reports', exact: false },
     { label: 'People', href: '/admin/users', exact: false },
     { label: 'Platforms', href: '/admin/platforms', exact: false },
     { label: 'Telegram', href: '/admin/telegram', exact: false },
@@ -38,6 +40,17 @@ export default function AdminLayout({ title, children }: AdminLayoutProps) {
     const activeMessage = errorMessage ?? successMessage;
     const isErrorFlash = Boolean(errorMessage);
     const showFlash = Boolean(activeMessage && activeMessage !== dismissedFlash);
+
+    useEffect(() => {
+        if (!activeMessage) {
+            return;
+        }
+        setDismissedFlash(null);
+        const timer = setTimeout(() => {
+            setDismissedFlash(activeMessage);
+        }, 4000);
+        return () => clearTimeout(timer);
+    }, [activeMessage]);
 
     const renderNavLinks = (onNavigate?: () => void) => (
         <nav aria-label="Admin navigation" className="flex flex-col gap-1 px-3 py-4">
@@ -147,37 +160,43 @@ export default function AdminLayout({ title, children }: AdminLayoutProps) {
                                     <button
                                         type="submit"
                                         disabled={processing}
-                                        className="rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
+                                        className="inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
                                     >
-                                        Sign out
+                                        <IconLogOut className="h-3.5 w-3.5" />
+                                        <span>Sign out</span>
                                     </button>
                                 )}
                             </Form>
                         </div>
                     </header>
 
-                    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
-                        {showFlash && activeMessage && (
-                            <div
-                                role="status"
-                                className={`retro-panel mb-6 flex items-center justify-between gap-4 rounded-[4px] border-l-4 px-4 py-3 text-[14px] text-ink ${
-                                    isErrorFlash ? 'border-l-danger' : 'border-l-success'
-                                }`}
-                            >
-                                <span>{activeMessage}</span>
-                                <button
-                                    type="button"
-                                    onClick={() => setDismissedFlash(activeMessage)}
-                                    className="text-[13px] font-medium text-ink-muted hover:text-ink"
-                                >
-                                    Dismiss
-                                </button>
-                            </div>
-                        )}
-
-                        {children}
-                    </main>
+                    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>
                 </div>
+
+                {showFlash && activeMessage && (
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        className={`retro-panel fixed top-4 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center justify-between gap-3 rounded-[4px] border-l-4 px-4 py-3 text-[14px] text-ink sm:top-auto sm:right-6 sm:bottom-6 sm:left-auto sm:translate-x-0 ${
+                            isErrorFlash ? 'border-l-danger' : 'border-l-success'
+                        }`}
+                    >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                            <span
+                                className={`h-2 w-2 shrink-0 rounded-full ${isErrorFlash ? 'bg-danger' : 'bg-success'}`}
+                                aria-hidden="true"
+                            />
+                            <span className="truncate font-medium">{activeMessage}</span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setDismissedFlash(activeMessage)}
+                            className="shrink-0 text-[13px] font-medium text-ink-muted hover:text-ink"
+                        >
+                            Dismiss
+                        </button>
+                    </div>
+                )}
             </div>
         </>
     );

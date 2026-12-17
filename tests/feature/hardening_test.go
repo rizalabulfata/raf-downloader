@@ -99,3 +99,16 @@ func TestAdminRoutesEnforceAuthAndAdminRole(t *testing.T) {
 		client.ActingAs(&member).Get(path).AssertForbidden()
 	}
 }
+
+func TestForceHTTPSRedirectsOnAdminDeleteWhenAppURLIsHTTPS(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{
+		"APP_URL": "https://download.mila-rizal.space",
+	}))
+	adminUser := client.Create(factories.User.State(factories.Admin))
+	dl := client.Create(factories.Download)
+
+	client.WithoutRedirects().
+		ActingAs(&adminUser).
+		Delete(fmt.Sprintf("http://download.mila-rizal.space/admin/downloads/%d", dl.ID)).
+		AssertRedirect("https://download.mila-rizal.space/admin/downloads")
+}

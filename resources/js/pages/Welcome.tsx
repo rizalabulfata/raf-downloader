@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
 import BrandLogo from '@/components/BrandLogo';
+import { IconClipboard, IconDownload, IconTrash } from '@/components/Icons';
 import MemberHeader from '@/components/MemberHeader';
 import ThemeSwitch from '@/components/ThemeSwitch';
 import VideoFrame from '@/components/VideoFrame';
@@ -274,16 +275,18 @@ export default function Welcome({
                                     onClick={() => {
                                         void handlePasteButton();
                                     }}
-                                    className="min-h-[44px] flex-1 rounded-[4px] border border-border bg-surface px-4 py-2.5 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50 sm:min-h-0 sm:flex-none"
+                                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[4px] border border-border bg-surface px-4 py-2.5 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50 sm:min-h-0 sm:flex-none"
                                 >
-                                    Paste
+                                    <IconClipboard className="h-4 w-4" />
+                                    <span>Paste</span>
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={limitReached || submitting || !urlInput.trim()}
-                                    className="retro-btn min-h-[44px] flex-1 rounded-[4px] border border-accent bg-accent px-5 py-2.5 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60 sm:min-h-0 sm:flex-none"
+                                    className="retro-btn inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[4px] border border-accent bg-accent px-5 py-2.5 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60 sm:min-h-0 sm:flex-none"
                                 >
-                                    {submitting ? 'Downloading...' : 'Download'}
+                                    <IconDownload className="h-4 w-4" />
+                                    <span>{submitting ? 'Downloading...' : 'Download'}</span>
                                 </button>
                             </div>
                         </form>
@@ -394,9 +397,10 @@ export default function Welcome({
                                             type="button"
                                             disabled={bulkDeleting}
                                             onClick={handleBulkDelete}
-                                            className="rounded-[4px] border border-danger bg-surface px-3 py-1.5 text-[13px] font-medium text-danger hover:bg-surface-subtle disabled:opacity-60"
+                                            className="inline-flex items-center gap-1.5 rounded-[4px] border border-danger bg-surface px-3 py-1.5 text-[13px] font-medium text-danger hover:bg-surface-subtle disabled:opacity-60"
                                         >
-                                            Delete selected
+                                            <IconTrash className="h-3.5 w-3.5" />
+                                            <span>Delete selected</span>
                                         </button>
                                     )}
                                 </div>

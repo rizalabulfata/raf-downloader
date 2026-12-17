@@ -1,7 +1,10 @@
 import { Form, Link } from '@inertiajs/react';
 
+import DownloadProgressInline from '@/components/DownloadProgressInline';
+import { IconDownload } from '@/components/Icons';
 import StatusPill from '@/components/StatusPill';
-import { formatBytes, formatDateTime, platformLabel } from '@/components/format';
+import { formatBytes, formatDateTime, platformLabel, requesterLabel } from '@/components/format';
+import { useDownloadPolling } from '@/components/useDownloadPolling';
 import AdminLayout from '@/layouts/AdminLayout';
 import type { DashboardAttention, DashboardMetrics, DashboardTelegramSummary, Download, Platform } from '@/types';
 
@@ -14,12 +17,16 @@ interface DashboardProps {
 }
 
 export default function Dashboard({ metrics, attention, platforms, recentDownloads, telegram }: DashboardProps) {
+    const { downloads: liveRecent, announcement } = useDownloadPolling(recentDownloads, true);
     const hasAttention =
         Boolean(attention) &&
         (attention!.failed_24h > 0 || attention!.stuck_queue > 0 || Boolean(attention!.webhook_error));
 
     return (
         <AdminLayout title="Dashboard">
+            <div className="sr-only" aria-live="polite">
+                {announcement}
+            </div>
             <h1 className="font-display text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">
                 Dashboard
             </h1>
@@ -86,39 +93,56 @@ export default function Dashboard({ metrics, attention, platforms, recentDownloa
                     className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start"
                 >
                     {({ errors, processing }) => (
-                        <>
-                            <div className="flex-1">
-                                <input
-                                    type="url"
-                                    name="source_url"
-                                    required
-                                    placeholder="https://x.com/... or https://www.tiktok.com/..."
-                                    className="w-full rounded-[4px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none sm:text-[15px]"
-                                />
-                                {errors.source_url && (
-                                    <p className="mt-1.5 text-[13px] text-danger">{errors.source_url}</p>
-                                )}
+                        <div className="flex w-full flex-col gap-3">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                                <div className="flex-1">
+                                    <input
+                                        type="url"
+                                        name="source_url"
+                                        required
+                                        placeholder="https://x.com/... or https://www.tiktok.com/..."
+                                        className="w-full rounded-[4px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none sm:text-[15px]"
+                                    />
+                                    {errors.source_url && (
+                                        <p className="mt-1.5 text-[13px] text-danger">{errors.source_url}</p>
+                                    )}
+                                </div>
+                                <select
+                                    name="platform_slug"
+                                    defaultValue=""
+                                    className="rounded-[4px] border border-border bg-surface px-3 py-2 text-[14px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none"
+                                >
+                                    <option value="">Auto-detect</option>
+                                    {platforms.map((platform) => (
+                                        <option key={platform.id} value={platform.slug}>
+                                            {platform.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    className="retro-btn inline-flex items-center justify-center gap-1.5 rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+                                >
+                                    <IconDownload className="h-4 w-4" />
+                                    <span>{processing ? 'Queueing...' : 'Queue download'}</span>
+                                </button>
                             </div>
-                            <select
-                                name="platform_slug"
-                                defaultValue=""
-                                className="rounded-[4px] border border-border bg-surface px-3 py-2 text-[14px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none"
-                            >
-                                <option value="">Auto-detect</option>
-                                {platforms.map((platform) => (
-                                    <option key={platform.id} value={platform.slug}>
-                                        {platform.name}
-                                    </option>
-                                ))}
-                            </select>
-                            <button
-                                type="submit"
-                                disabled={processing}
-                                className="retro-btn rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
-                            >
-                                {processing ? 'Queueing...' : 'Queue download'}
-                            </button>
-                        </>
+                            {processing && (
+                                <div className="space-y-1.5" role="status" aria-live="polite">
+                                    <div className="flex items-center gap-2 text-[13px] font-medium text-ink">
+                                        <span
+                                            className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-safelight"
+                                            aria-hidden="true"
+                                        />
+                                        <span>Queueing download...</span>
+                                    </div>
+                                    <div className="h-1.5 w-full overflow-hidden rounded-[2px] bg-border">
+                                        <div className="safelight-bar brand-progress h-full w-1/3" />
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     )}
                 </Form>
             </section>
@@ -141,6 +165,7 @@ export default function Dashboard({ metrics, attention, platforms, recentDownloa
                         <thead>
                             <tr className="border-b border-border text-[13px] font-medium text-ink-muted">
                                 <th className="py-2.5 pr-3">Item</th>
+                                <th className="hidden px-3 py-2.5 md:table-cell">User</th>
                                 <th className="px-3 py-2.5">Platform</th>
                                 <th className="px-3 py-2.5">Status</th>
                                 <th className="hidden px-3 py-2.5 sm:table-cell">Size</th>
@@ -148,49 +173,62 @@ export default function Dashboard({ metrics, attention, platforms, recentDownloa
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border text-[14px]">
-                            {recentDownloads.length === 0 ? (
+                            {liveRecent.length === 0 ? (
                                 <tr>
                                     <td colSpan={5} className="py-8 text-center text-[15px] text-ink-muted">
                                         No downloads queued yet.
                                     </td>
                                 </tr>
                             ) : (
-                                recentDownloads.map((item) => (
-                                    <tr key={item.id} className="transition-colors duration-150 hover:bg-surface/60">
-                                        <td className="max-w-xs py-3 pr-3">
-                                            <div className="flex items-center gap-3">
-                                                <div className="aspect-[9/16] w-7 shrink-0 overflow-hidden rounded border border-border bg-surface-subtle">
-                                                    {item.thumbnail_path ? (
-                                                        <img
-                                                            src={`/downloads/${item.id}/thumbnail`}
-                                                            alt=""
-                                                            loading="lazy"
-                                                            className="h-full w-full object-cover"
-                                                        />
-                                                    ) : null}
+                                liveRecent.map((item) => {
+                                    const isActive = item.status === 'queued' || item.status === 'processing';
+                                    return (
+                                        <tr
+                                            key={item.id}
+                                            className="transition-colors duration-150 hover:bg-surface/60"
+                                        >
+                                            <td className="max-w-xs py-3 pr-3">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="aspect-[9/16] w-7 shrink-0 overflow-hidden rounded border border-border bg-surface-subtle">
+                                                        {item.thumbnail_path ? (
+                                                            <img
+                                                                src={`/downloads/${item.id}/thumbnail`}
+                                                                alt=""
+                                                                loading="lazy"
+                                                                className="h-full w-full object-cover"
+                                                            />
+                                                        ) : null}
+                                                    </div>
+                                                    <Link
+                                                        href={`/admin/downloads/${item.id}`}
+                                                        className="truncate font-medium text-ink hover:text-accent"
+                                                    >
+                                                        {item.title || item.source_url}
+                                                    </Link>
                                                 </div>
-                                                <Link
-                                                    href={`/admin/downloads/${item.id}`}
-                                                    className="truncate font-medium text-ink hover:text-accent"
-                                                >
-                                                    {item.title || item.source_url}
-                                                </Link>
-                                            </div>
-                                        </td>
-                                        <td className="px-3 py-3 text-[13px] text-ink-muted">
-                                            {platformLabel(item.platform_slug)}
-                                        </td>
-                                        <td className="px-3 py-3">
-                                            <StatusPill status={item.status} />
-                                        </td>
-                                        <td className="hidden px-3 py-3 text-[13px] text-ink-muted tabular-nums sm:table-cell">
-                                            {formatBytes(item.file_size_bytes)}
-                                        </td>
-                                        <td className="hidden py-3 pl-3 text-[13px] text-ink-muted tabular-nums md:table-cell">
-                                            {formatDateTime(item.created_at)}
-                                        </td>
-                                    </tr>
-                                ))
+                                            </td>
+                                            <td className="hidden px-3 py-3 text-[13px] text-ink-muted md:table-cell">
+                                                {requesterLabel(item)}
+                                            </td>
+                                            <td className="px-3 py-3 text-[13px] text-ink-muted">
+                                                {platformLabel(item.platform_slug)}
+                                            </td>
+                                            <td className="px-3 py-3">
+                                                {isActive ? (
+                                                    <DownloadProgressInline item={item} />
+                                                ) : (
+                                                    <StatusPill status={item.status} />
+                                                )}
+                                            </td>
+                                            <td className="hidden px-3 py-3 text-[13px] text-ink-muted tabular-nums sm:table-cell">
+                                                {formatBytes(item.file_size_bytes)}
+                                            </td>
+                                            <td className="hidden py-3 pl-3 text-[13px] text-ink-muted tabular-nums md:table-cell">
+                                                {formatDateTime(item.created_at)}
+                                            </td>
+                                        </tr>
+                                    );
+                                })
                             )}
                         </tbody>
                     </table>

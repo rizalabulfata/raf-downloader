@@ -1,6 +1,7 @@
 import { Form, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { IconCheck, IconClipboard, IconRefresh, IconRotateCcw, IconSave } from '@/components/Icons';
 import { formatDateTime } from '@/components/format';
 import AdminLayout from '@/layouts/AdminLayout';
 import type { Paginated, TelegramCommands, TelegramSetupHelper, TelegramUser, TelegramWebhookStatus } from '@/types';
@@ -80,9 +81,10 @@ function TelegramUserRow({ user }: { user: TelegramUser }) {
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="rounded-md border border-border bg-surface px-3 py-1 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
                     >
-                        {form.processing ? 'Saving...' : 'Save'}
+                        <IconCheck className="h-3.5 w-3.5" />
+                        <span>{form.processing ? 'Saving...' : 'Save'}</span>
                     </button>
                 </form>
             </td>
@@ -145,9 +147,10 @@ function TelegramSetupSection({ setup }: { setup: TelegramSetupHelper }) {
                 <button
                     type="button"
                     onClick={handleCopy}
-                    className="shrink-0 self-start rounded-md border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle sm:self-end"
+                    className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-md border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle sm:self-end"
                 >
-                    {copied ? 'Copied' : 'Copy endpoint'}
+                    <IconClipboard className="h-3.5 w-3.5" />
+                    <span>{copied ? 'Copied' : 'Copy endpoint'}</span>
                 </button>
             </div>
 
@@ -230,16 +233,18 @@ function TelegramCommandsSection({ commands }: { commands: TelegramCommands }) {
                         type="button"
                         onClick={handleReset}
                         disabled={form.processing}
-                        className="rounded-md border border-border bg-surface px-3.5 py-2 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3.5 py-2 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
                     >
-                        Reset defaults
+                        <IconRotateCcw className="h-3.5 w-3.5" />
+                        <span>Reset defaults</span>
                     </button>
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="retro-btn rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+                        className="retro-btn inline-flex items-center gap-1.5 rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
                     >
-                        {form.processing ? 'Saving...' : 'Save commands'}
+                        <IconSave className="h-4 w-4" />
+                        <span>{form.processing ? 'Saving...' : 'Save commands'}</span>
                     </button>
                 </div>
             </form>
@@ -277,9 +282,10 @@ export default function TelegramIndex({ users, webhook, commands, setup }: Teleg
                         <button
                             type="submit"
                             disabled={processing || !webhook.configured}
-                            className="retro-btn rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+                            className="retro-btn inline-flex items-center gap-1.5 rounded-[4px] border border-accent bg-accent px-4 py-2 text-[14px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
                         >
-                            {processing ? 'Syncing...' : 'Sync webhook'}
+                            <IconRefresh className="h-4 w-4" />
+                            <span>{processing ? 'Syncing...' : 'Sync webhook'}</span>
                         </button>
                     )}
                 </Form>

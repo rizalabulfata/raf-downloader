@@ -99,6 +99,7 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	recentDownloads, err := model.Query[models.Download]().
+		With("user", "telegram_user").
 		WhereNull("deleted_at").
 		Latest("created_at").
 		OrderByDesc("id").

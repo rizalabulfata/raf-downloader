@@ -243,3 +243,29 @@ func TestDownloadUsesSanitizedVideoTitleUpToMaxLength(t *testing.T) {
 		t.Errorf("expected sanitized title filename in Content-Disposition, got %q", disp)
 	}
 }
+
+func TestBatchedDownloadStatusRespectsOwnershipAndAdminAccess(t *testing.T) {
+	client := tests.New(t)
+	adminUser := client.Create(factories.User.State(factories.Admin))
+	memberA := client.Create(factories.User)
+	memberB := client.Create(factories.User)
+
+	dlA := client.Create(factories.Download, func(d *models.Download) { d.UserID = &memberA.ID })
+	dlB := client.Create(factories.Download, func(d *models.Download) { d.UserID = &memberB.ID })
+
+	query := fmt.Sprintf("/downloads/status?ids=%d,%d", dlA.ID, dlB.ID)
+
+	resMember := client.ActingAs(&memberA).Get(query)
+	resMember.AssertOK()
+	if !strings.Contains(resMember.Body, fmt.Sprintf(`"id":%d`, dlA.ID)) ||
+		strings.Contains(resMember.Body, fmt.Sprintf(`"id":%d`, dlB.ID)) {
+		t.Errorf("expected only member A download in batched status, got %s", resMember.Body)
+	}
+
+	resAdmin := client.ActingAs(&adminUser).Get(query)
+	resAdmin.AssertOK()
+	if !strings.Contains(resAdmin.Body, fmt.Sprintf(`"id":%d`, dlA.ID)) ||
+		!strings.Contains(resAdmin.Body, fmt.Sprintf(`"id":%d`, dlB.ID)) {
+		t.Errorf("expected both downloads for admin batched status, got %s", resAdmin.Body)
+	}
+}
